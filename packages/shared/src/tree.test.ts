@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, MAX_STAGE, STAGE_NAMES } from './config';
-import { applyWatering, computeTreeState, CooldownError, stageFor, type TreeRecord } from './tree';
+import {
+  applyFertilizer,
+  applyWatering,
+  brokenStreak,
+  computeTreeState,
+  CooldownError,
+  fertilizeAvailableAt,
+  FertilizeCooldownError,
+  stageFor,
+  type TreeRecord,
+} from './tree';
 
 const H = 3_600_000;
 const t0 = new Date('2026-01-10T12:00:00Z');
@@ -52,5 +62,40 @@ describe('watering', () => {
     tree = applyWatering(tree, new Date(t0.getTime() + 72 * H));
     expect(tree.streak).toBe(1);
     expect(tree.bestStreak).toBe(2);
+  });
+});
+
+describe('streak shield', () => {
+  const D = 24 * H;
+  it('keeps a broken streak going when a shield is used', () => {
+    let tree = applyWatering(fresh(), t0);
+    tree = applyWatering(tree, new Date(t0.getTime() + D));
+    expect(tree.streak).toBe(2);
+    const late = new Date(t0.getTime() + 3 * D); // пропущен день
+    expect(brokenStreak(tree, late)).toBe(2);
+    expect(applyWatering(tree, late).streak).toBe(1);
+    const saved = applyWatering(tree, late, DEFAULT_CONFIG, { shield: true });
+    expect(saved.streak).toBe(3);
+    expect(saved.bestStreak).toBe(3);
+  });
+
+  it('has nothing to save when the streak is alive or empty', () => {
+    const tree = applyWatering(fresh(), t0);
+    expect(brokenStreak(tree, new Date(t0.getTime() + D))).toBe(0);
+    expect(brokenStreak(fresh(), t0)).toBe(0);
+    // щит без сгоревшей серии ничего не меняет
+    expect(applyWatering(tree, new Date(t0.getTime() + D), DEFAULT_CONFIG, { shield: true }).streak).toBe(2);
+  });
+});
+
+describe('fertilizer', () => {
+  it('adds growth and has its own daily cooldown, independent of watering', () => {
+    const tree = applyWatering(fresh(), t0);
+    const fed = applyFertilizer(tree, new Date(t0.getTime() + H));
+    expect(fed.growthPoints).toBe(2);
+    expect(fed.lastWateredAt).toEqual(tree.lastWateredAt);
+    expect(() => applyFertilizer(fed, new Date(t0.getTime() + 20 * H))).toThrow(FertilizeCooldownError);
+    expect(fertilizeAvailableAt(fed, new Date(t0.getTime() + 20 * H))?.getTime()).toBe(t0.getTime() + 25 * H);
+    expect(applyFertilizer(fed, new Date(t0.getTime() + 25 * H)).growthPoints).toBe(3);
   });
 });

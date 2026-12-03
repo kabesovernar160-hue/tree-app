@@ -1,3 +1,5 @@
+import type { QuestId, ShopItemId } from './shop';
+
 export interface GameConfig {
   /** Минимальный интервал между поливами, ч */
   waterCooldownHours: number;
@@ -20,6 +22,18 @@ export interface GameConfig {
   firstTreeFree: boolean;
   /** Доход дерева в час по стадиям (индекс = стадия). Пока дерево хочет пить — 0 */
   incomePerHour: readonly number[];
+  /** Сколько очков роста даёт удобрение */
+  fertilizerGrowth: number;
+  /** Как часто можно удобрять одно дерево, ч */
+  fertilizerCooldownHours: number;
+  /** Цены в магазине, монеты (каталог — shop.ts) */
+  shopPrices: Readonly<Record<ShopItemId, number>>;
+  /** Ежедневный подарок по дням серии (после последнего дня — снова с первого) */
+  dailyRewards: readonly number[];
+  /** Задание дня «полить N раз» */
+  questWaterTarget: number;
+  /** Награды за задания дня */
+  questRewards: Readonly<Record<QuestId, number>>;
 }
 
 export const STAGE_NAMES = [
@@ -48,4 +62,20 @@ export const DEFAULT_CONFIG: GameConfig = {
   seedPrices: { oak: 40, apple: 60, spruce: 90, sakura: 120 },
   firstTreeFree: true,
   incomePerHour: [0, 1, 1, 2, 3, 4, 5, 6],
+  fertilizerGrowth: 1,
+  fertilizerCooldownHours: 24,
+  shopPrices: {
+    fertilizer: 30,
+    shield: 60,
+    flowers: 25,
+    mushrooms: 30,
+    fence: 45,
+    lantern: 60,
+    bench: 80,
+    birdhouse: 100,
+    pond: 150,
+  },
+  dailyRewards: [10, 15, 20, 25, 30, 40, 60],
+  questWaterTarget: 2,
+  questRewards: { water: 20, fertilize: 15, happy: 15 },
 };

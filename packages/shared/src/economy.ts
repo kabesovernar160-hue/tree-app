@@ -4,7 +4,7 @@
  */
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import type { SpeciesId } from './species';
-import { healthAt, stageFor, type TreeRecord } from './tree';
+import { healthAt, stageFor, utcDay, type TreeRecord } from './tree';
 
 const HOUR = 3_600_000;
 
@@ -38,4 +38,27 @@ export function incomeBetween(tree: TreeRecord, from: Date, to: Date, cfg: GameC
   if (stop <= start) return 0;
   const rate = cfg.incomePerHour[stageFor(tree.growthPoints, cfg)] ?? 0;
   return (rate * (stop - start)) / HOUR;
+}
+
+// ---------- Ежедневный подарок ----------
+
+export interface DailyState {
+  /** Подарок можно забрать сейчас */
+  available: boolean;
+  /** День серии (1..dailyRewards.length): сегодняшний — если уже забран, иначе тот, что заберётся */
+  day: number;
+  /** Длина серии с учётом сегодняшнего подарка */
+  streak: number;
+  /** Сколько монет даёт подарок этого дня */
+  reward: number;
+}
+
+/** Состояние подарка по дате последнего получения (YYYY-MM-DD, UTC) и длине серии */
+export function dailyState(lastDailyDate: string | null, dailyStreak: number, now: Date, cfg: GameConfig = DEFAULT_CONFIG): DailyState {
+  const today = utcDay(now);
+  const yesterday = utcDay(new Date(now.getTime() - 24 * HOUR));
+  const claimed = lastDailyDate === today;
+  const streak = claimed ? Math.max(1, dailyStreak) : lastDailyDate === yesterday ? dailyStreak + 1 : 1;
+  const day = ((streak - 1) % cfg.dailyRewards.length) + 1;
+  return { available: !claimed, day, streak, reward: cfg.dailyRewards[day - 1] ?? 0 };
 }

@@ -3,6 +3,9 @@
  * Менять только по договорённости — см. docs/STAGE2_PLAN.md, раздел 5.
  * Все даты — ISO-строки. Все значения считает сервер.
  */
+import type { DailyState } from './economy';
+import type { QuestView } from './quests';
+import type { ConsumableId, DecorId, ShopItemId } from './shop';
 import type { SpeciesId } from './species';
 
 export interface TreeDto {
@@ -30,13 +33,21 @@ export interface TreeDto {
   plantedAt: string;
   /** Сколько монет в час дерево приносит сейчас (0 — хочет пить или семечко) */
   incomePerHour: number;
+  /** Можно удобрить сейчас (если есть удобрение) */
+  canFertilize: boolean;
+  /** Когда снова можно удобрить; null — можно сейчас */
+  nextFertilizeAt: string | null;
+  /** Сгоревшая серия, которую спасёт щит при следующем поливе (0 — нечего спасать) */
+  brokenStreak: number;
   /** Серверное время ответа — таймеры считать относительно него */
   serverTime: string;
 }
 
 export interface WaterResultDto extends TreeDto {
-  /** Полив перевёл дерево на новую стадию — проиграть анимацию роста */
+  /** Полив/удобрение перевели дерево на новую стадию — проиграть анимацию роста */
   stageUp: boolean;
+  /** При поливе потрачен щит: серия спасена */
+  shieldUsed: boolean;
 }
 
 export interface ParkDto {
@@ -56,6 +67,28 @@ export interface MeDto {
   bestStreak: number;
   /** Сервер разрешает панель разработчика (бета) */
   devTools: boolean;
+  /** Расходники в инвентаре */
+  inventory: Record<ConsumableId, number>;
+  /** Купленный декор — стоит в парке */
+  decor: DecorId[];
+  /** Цены магазина (каталог — SHOP_ITEMS в shop.ts) */
+  shopPrices: Record<ShopItemId, number>;
+  /** Ежедневный подарок; rewards — награды по дням серии */
+  daily: DailyState & { rewards: number[] };
+  /** Задания дня */
+  quests: QuestView[];
+  serverTime: string;
+}
+
+export interface BuyRequest {
+  item: ShopItemId;
+}
+
+/** Ответ на покупку, подарок, награду за задание: сколько начислено и свежий профиль */
+export interface RewardResultDto {
+  /** Монет начислено (0 при покупке) */
+  reward: number;
+  me: MeDto;
 }
 
 export interface PlantRequest {
@@ -65,13 +98,16 @@ export interface PlantRequest {
 }
 
 export type ApiErrorCode =
-  | 'unauthorized' | 'forbidden' | 'invalid' | 'slot_taken' | 'not_found' | 'cooldown' | 'not_enough_coins' | 'internal';
+  | 'unauthorized' | 'forbidden' | 'invalid' | 'slot_taken' | 'not_found' | 'cooldown' | 'not_enough_coins'
+  | 'already_claimed' | 'not_done' | 'no_item' | 'already_owned' | 'internal';
 
 export interface ApiError {
   error: ApiErrorCode;
   message?: string;
-  /** Для cooldown */
+  /** Для cooldown полива */
   nextWaterAt?: string;
+  /** Для cooldown удобрения */
+  nextAt?: string;
 }
 
 /** Панель разработчика (бета): POST /api/dev/* — работает только при DEV_TOOLS=true на сервере */

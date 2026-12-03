@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { earningWindowHours, incomeBetween, incomePerHourNow, seedPrice } from './economy';
+import { dailyState, earningWindowHours, incomeBetween, incomePerHourNow, seedPrice } from './economy';
+import { questsFor } from './quests';
 import type { TreeRecord } from './tree';
 
 const H = 3_600_000;
@@ -31,5 +32,34 @@ describe('economy', () => {
     expect(incomeBetween(tree(3), at(0), at(10))).toBe(10);
     expect(incomeBetween(tree(14), at(0), at(10))).toBe(30); // стадия 4 → 3/ч
     expect(incomeBetween(tree(22), at(0), at(10))).toBe(50); // стадия 6 → 5/ч
+  });
+});
+
+describe('daily gift', () => {
+  it('first claim is day 1', () => {
+    expect(dailyState(null, 0, at(5))).toEqual({ available: true, day: 1, streak: 1, reward: 10 });
+  });
+  it('continues the series on consecutive days and wraps after the last day', () => {
+    expect(dailyState('2026-01-31', 1, at(5))).toMatchObject({ available: true, day: 2, streak: 2, reward: 15 });
+    expect(dailyState('2026-01-31', 7, at(5))).toMatchObject({ day: 1, streak: 8, reward: 10 });
+    expect(dailyState('2026-01-31', 6, at(5))).toMatchObject({ day: 7, reward: 60 });
+  });
+  it('is not available twice a day; a missed day restarts the series', () => {
+    expect(dailyState('2026-02-01', 3, at(5))).toEqual({ available: false, day: 3, streak: 3, reward: 20 });
+    expect(dailyState('2026-01-29', 5, at(5))).toMatchObject({ available: true, day: 1, streak: 1 });
+  });
+});
+
+describe('daily quests', () => {
+  const counters = { questDate: '2026-02-01', questWater: 1, questFertilize: 1, questClaimed: ['fertilize'] };
+  it('tracks today progress and claimed state', () => {
+    const q = Object.fromEntries(questsFor(counters, [{ thirsty: false }, { thirsty: true }], at(5)).map((x) => [x.id, x]));
+    expect(q.water).toMatchObject({ title: 'Полей деревья 2 раза', progress: 1, target: 2, done: false, reward: 20 });
+    expect(q.fertilize).toMatchObject({ progress: 1, done: true, claimed: true });
+    expect(q.happy).toMatchObject({ progress: 1, target: 2, done: false });
+  });
+  it('resets on a new day; empty park is not "happy"', () => {
+    const q = questsFor(counters, [], at(30));
+    expect(q.every((x) => x.progress === 0 && !x.claimed && !x.done)).toBe(true);
   });
 });
