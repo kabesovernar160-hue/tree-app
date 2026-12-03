@@ -1,6 +1,6 @@
 # Tree App — Telegram Mini App «дерево-тамагочи»
 
-Пользователь открывает Mini App через бота, поливает дерево, оно растёт; без полива вянет.
+Пользователь открывает Mini App через бота. У него парк: несколько деревьев разных видов на участках, за каждым ухаживает отдельно (полив, рост, увядание, streak — на дерево).
 Текущий этап и будущие — см. ROADMAP.md. **Не добавлять фичи будущих этапов без согласования.**
 
 ## Стек
@@ -8,7 +8,9 @@
 - `packages/shared` — общие типы API, конфиг игры, чистая логика дерева (`computeTreeState`, `applyWatering`). Тесты: Vitest.
 - `apps/server` — Fastify + Prisma + SQLite. Проверка Telegram initData, API дерева.
 - `apps/bot` — grammY: /start с кнопкой web_app, напоминания (интервальный цикл). Пишет в ту же БД через Prisma-клиент сервера.
-- `apps/web` — React + Vite, `@twa-dev/sdk`. SVG-дерево рисуется кодом, без картинок.
+- `apps/web` — React + Vite, `@twa-dev/sdk`, Framer Motion, шрифт Nunito (`@fontsource`). Вся графика — SVG-код, без картинок.
+  - `src/api/` — клиент API + мок; `src/art/` — рисунки деревьев (`TreeArt`), галерея `src/art/gallery.html`.
+- Монеты: `apps/server/src/economy/` — единственное место для формул (сейчас заглушка).
 
 ## Команды
 ```bash
@@ -18,7 +20,7 @@ npm run db:migrate            # prisma migrate dev
 npm run dev:server            # API :3000
 npm run dev:web               # Vite :5173 (проксирует /api на :3000)
 npm run dev:bot               # бот (long polling) + напоминания
-npm test                      # vitest
+npm test                      # vitest (юнит + интеграционные тесты API на временной SQLite)
 npm run typecheck
 VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке (apps/web/src/api/mock.ts)
 ```
@@ -27,9 +29,10 @@ VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке 
 - **Клиенту не доверяем.** Telegram ID берётся только из initData, проверенного HMAC на сервере (`apps/server/src/auth/initData.ts`). Время — только серверное.
 - Рост/здоровье/streak считаются в `packages/shared/src/tree.ts` чистыми функциями от `(state, now)`; здоровье в БД не хранится. Любое изменение правил — с тестом в `tree.test.ts`.
 - Игровые константы — только в `packages/shared/src/config.ts` (часть переопределяется через env). Никаких магических чисел в компонентах.
-- Фронт ходит в API только через `apps/web/src/api.ts` (заголовок `Authorization: tma <initData>`).
+- Фронт ходит в API только через `apps/web/src/api/` (заголовок `Authorization: tma <initData>`), а экраны берут данные из `store.tsx`.
 - Типы запросов/ответов — в `packages/shared/src/api.ts`, общие для сервера и клиента.
-- Изменения схемы БД — только через `prisma migrate dev --name <описание>`, миграции коммитим.
+- Изменения схемы БД — только через `prisma migrate dev --name <описание>`, миграции коммитим. Если миграция требует переноса данных — `--create-only`, правим SQL, проверяем на копии БД.
+- Новый эндпоинт — с интеграционным тестом (`apps/server/src/routes/*.test.ts`, хелперы в `src/test/helpers.ts`).
 - Секреты только в `.env` (в git не попадает). Новую переменную — сразу в `.env.example` и README.
 
 ## Git
@@ -48,3 +51,11 @@ VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке 
 - **Часть B** (оболочка/экраны/дизайн): остальное в `apps/web/` — см. `HANDOFF-2.md`.
 - Контракт: `packages/shared/src/api.ts` (DTO), `species.ts`, props `TreeArt`. Меняется только по договорённости обеих сторон.
 - Мок (`apps/web/src/api/mock.ts`) обязан вести себя как сервер: при изменении API обновлять оба.
+
+## Фронтенд (apps/web/src)
+- `main.tsx` → `initTelegram()` (тема, safe area, expand, haptics) → `StoreProvider` → `App` (вкладки + экран дерева поверх).
+- `design/tokens.css` — вся палитра (светлая/тёмная по `data-theme`). Новые цвета — только токенами, не хардкодом в компонентах (исключение: сцена и рисунки).
+- `ui/` — базовые компоненты (Button, Sheet, Skeleton, ProgressBar, CoinCounter, icons). Иконки — SVG вручную.
+- `scene/` — небо по времени суток (`useTimeOfDay`), холмы, грядка. `shell/` — шапка, tab bar. `screens/` — парк, дерево, профиль, магазин.
+- Анимации — Framer Motion, только transform/opacity. Haptics — через `haptic.*` из `telegram.ts`.
+- Проверка в браузере: `VITE_MOCK=1 npm run dev:web`, параметры `?hour=22` (время суток), `?theme=dark`. Скриншоты — Playwright 390×844.

@@ -1,14 +1,21 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import WebApp from '@twa-dev/sdk';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
+import './design/tokens.css';
+import './design/global.css';
 import { App } from './App';
-import './styles.css';
+import { StoreProvider } from './store';
+import { initTelegram } from './telegram';
 
-WebApp.ready();
-WebApp.expand();
+initTelegram();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <StoreProvider>
+      <App />
+    </StoreProvider>
   </React.StrictMode>,
 );
