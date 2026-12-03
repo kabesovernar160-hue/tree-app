@@ -35,3 +35,8 @@ npm run typecheck
 - Каждая фича — отдельная ветка (`feat/...`, `fix/...`, `docs/...`, `chore/...`), небольшие коммиты с понятными сообщениями (Conventional Commits: `feat(server): ...`).
 - Перед мерджем: `npm test && npm run typecheck`.
 - Работают два человека — не переписывайте чужую историю (без force-push в общие ветки).
+
+## Продакшен
+- Точка входа: `apps/bot/src/prod.ts`. Один процесс: Fastify (API + статика `apps/web/dist`) и бот через webhook `/telegram/<secret>`.
+- Локально бот работает на polling (`apps/bot/src/index.ts`) и при старте снимает webhook. Не запускайте локальный бот с прод-токеном, иначе прод перестанет получать апдейты.
+- Деплой: `Dockerfile` + `render.yaml`, подробности в DEPLOY.md. БД — SQLite в `/app/data`.
