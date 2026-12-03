@@ -12,7 +12,7 @@ import { SoilPatch } from '../../scene/SoilPatch';
 import { errorText, useStore } from '../../store';
 import { haptic, inTelegram, showBackButton } from '../../telegram';
 import { Button } from '../../ui/Button';
-import { CalendarIcon, DropIcon, FlameIcon, SproutIcon, TrophyIcon } from '../../ui/icons';
+import { CalendarIcon, CoinIcon, DropIcon, FlameIcon, SproutIcon, TrophyIcon } from '../../ui/icons';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Skeleton } from '../../ui/Skeleton';
 import { Celebration } from './Celebration';
@@ -137,6 +137,18 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
           <ProgressBar value={tree.water / 100} color={tree.thirsty ? 'var(--danger)' : 'linear-gradient(90deg,#7fd0ff,var(--water))'} />
           <div className={css.cardNote}>
             {tree.thirsty ? 'Дерево вянет — срочно полей!' : tree.water === 100 ? `Напоено. Вода начнёт убывать через сутки после полива` : 'Скоро захочет пить'}
+          </div>
+        </div>
+
+        <div className={css.income} data-off={tree.incomePerHour === 0}>
+          <CoinIcon size={34} />
+          <div>
+            <b>{tree.incomePerHour > 0 ? `+${tree.incomePerHour} монет в час` : 'Не приносит монет'}</b>
+            <span>
+              {tree.incomePerHour > 0
+                ? 'Капают на баланс сами, пока дерево напоено'
+                : tree.stage === 0 ? 'Семечко ещё не приносит доход — пусть подрастёт' : 'Дерево хочет пить — полей, и доход вернётся'}
+            </span>
           </div>
         </div>
 

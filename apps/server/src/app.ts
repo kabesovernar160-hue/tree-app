@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import type { ApiError } from '@tree/shared';
 import { registerAuth } from './auth/plugin';
 import { HttpError } from './errors';
+import { devRoutes } from './routes/dev';
 import { meRoutes } from './routes/me';
 import { treeRoutes } from './routes/tree';
 
@@ -27,6 +28,7 @@ export async function buildApp({ logger = true }: { logger?: boolean } = {}) {
   registerAuth(app);
   await app.register(treeRoutes);
   await app.register(meRoutes);
+  await app.register(devRoutes);
 
   const webDist = resolve(import.meta.dirname, '../../web/dist');
   if (existsSync(webDist)) {

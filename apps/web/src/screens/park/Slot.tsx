@@ -36,7 +36,7 @@ export function TreeSlot({ tree, justPlanted, onOpen }: { tree: TreeDto; justPla
       <div className={css.soil}><SoilPatch /></div>
       <div className={css.nameTag}>
         <b>{tree.name}</b>
-        <span>{tree.stageName}</span>
+        <span>{tree.stageName}{tree.incomePerHour > 0 && <> · <i className={css.income}>+{tree.incomePerHour}/ч</i></>}</span>
       </div>
     </motion.button>
   );

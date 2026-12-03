@@ -10,7 +10,8 @@
 - `apps/bot` — grammY: /start с кнопкой web_app, напоминания (интервальный цикл). Пишет в ту же БД через Prisma-клиент сервера.
 - `apps/web` — React + Vite, `@twa-dev/sdk`, Framer Motion, шрифт Nunito (`@fontsource`). Вся графика — SVG-код, без картинок.
   - `src/api/` — клиент API + мок; `src/art/` — рисунки деревьев (`TreeArt`), галерея `src/art/gallery.html`.
-- Монеты: `apps/server/src/economy/` — единственное место для формул (сейчас заглушка).
+- Монеты: формулы (цены семян, доход деревьев) — ТОЛЬКО в `packages/shared/src/economy.ts` + константы в `config.ts`; операции с балансом (`creditCoins`, `settleIncome`) — `apps/server/src/economy/`. Доход начисляется «лениво»: при чтении парка/профиля и перед поливом.
+- Панель разработчика (бета): `POST /api/dev` (`apps/server/src/routes/dev.ts`), включается env `DEV_TOOLS=true`. **В проде с реальными игроками — выключить.**
 
 ## Команды
 ```bash

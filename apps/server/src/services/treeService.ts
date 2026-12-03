@@ -3,14 +3,19 @@ import {
   applyWatering,
   computeTreeState,
   CooldownError,
+  incomePerHourNow,
   isSpeciesId,
+  seedPrice,
+  SPECIES_IDS,
   STAGE_NAMES,
+  type SpeciesId,
   type PlantRequest,
   type TreeDto,
   type WaterResultDto,
 } from '@tree/shared';
 import { gameConfig } from '../config';
 import { prisma } from '../db';
+import { creditCoins, settleIncome } from '../economy';
 import { HttpError } from '../errors';
 
 /** Prisma Tree → TreeRecord для чистой логики */
@@ -35,6 +40,7 @@ export function toDto(t: Tree, now: Date): TreeDto {
     canWater: s.canWater,
     nextWaterAt: s.nextWaterAt?.toISOString() ?? null,
     plantedAt: t.plantedAt.toISOString(),
+    incomePerHour: incomePerHourNow(record(t), now, gameConfig),
     serverTime: now.toISOString(),
   };
 }
@@ -64,9 +70,30 @@ export function validatePlant(body: unknown): PlantRequest {
   return { species: b.species, name, slotIndex: slot };
 }
 
+/** Цены семян для пользователя с treesCount деревьями */
+export function seedPricesFor(treesCount: number): Record<SpeciesId, number> {
+  return Object.fromEntries(SPECIES_IDS.map((id) => [id, seedPrice(id, treesCount, gameConfig)])) as Record<SpeciesId, number>;
+}
+
+/** Сажает дерево, списывая цену семечка. Всё в одной транзакции. */
 export async function plantTree(userId: number, req: PlantRequest): Promise<Tree> {
   try {
-    return await prisma.tree.create({ data: { userId, species: req.species, name: req.name, slotIndex: req.slotIndex } });
+    return await prisma.$transaction(async (tx) => {
+      if (await tx.tree.findFirst({ where: { userId, slotIndex: req.slotIndex } })) {
+        throw new HttpError(409, 'slot_taken', 'Участок уже занят');
+      }
+      const count = await tx.tree.count({ where: { userId } });
+      const price = seedPrice(req.species, count, gameConfig);
+      if (price > 0) {
+        const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+        if (user.coins < price) {
+          throw new HttpError(402, 'not_enough_coins', `Не хватает ${price - user.coins} монет`);
+        }
+      }
+      const tree = await tx.tree.create({ data: { userId, species: req.species, name: req.name, slotIndex: req.slotIndex } });
+      if (price > 0) await creditCoins(userId, -price, 'seed_purchase', tree.id, tx);
+      return tree;
+    });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
       throw new HttpError(409, 'slot_taken', 'Участок уже занят');
@@ -76,6 +103,8 @@ export async function plantTree(userId: number, req: PlantRequest): Promise<Tree
 }
 
 export async function waterTree(userId: number, id: number, now: Date): Promise<WaterResultDto> {
+  // Сначала начисляем доход по старому окну полива — полив его сдвигает
+  await settleIncome(userId, now);
   const tree = await getTree(userId, id);
   const before = computeTreeState(record(tree), now, gameConfig).stage;
   let next;

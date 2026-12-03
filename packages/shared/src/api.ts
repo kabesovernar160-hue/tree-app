@@ -28,6 +28,8 @@ export interface TreeDto {
   /** Когда снова можно поливать; null — можно сейчас */
   nextWaterAt: string | null;
   plantedAt: string;
+  /** Сколько монет в час дерево приносит сейчас (0 — хочет пить или семечко) */
+  incomePerHour: number;
   /** Серверное время ответа — таймеры считать относительно него */
   serverTime: string;
 }
@@ -41,6 +43,8 @@ export interface ParkDto {
   maxSlots: number;
   /** Только посаженные деревья; пустые слоты — индексы 0..maxSlots-1, которых нет в trees */
   trees: TreeDto[];
+  /** Сколько сейчас стоит посадить каждый вид (0 — бесплатно, например первое дерево) */
+  seedPrices: Record<SpeciesId, number>;
   serverTime: string;
 }
 
@@ -50,6 +54,8 @@ export interface MeDto {
   coins: number;
   treesPlanted: number;
   bestStreak: number;
+  /** Сервер разрешает панель разработчика (бета) */
+  devTools: boolean;
 }
 
 export interface PlantRequest {
@@ -58,7 +64,8 @@ export interface PlantRequest {
   slotIndex: number;
 }
 
-export type ApiErrorCode = 'unauthorized' | 'invalid' | 'slot_taken' | 'not_found' | 'cooldown' | 'internal';
+export type ApiErrorCode =
+  | 'unauthorized' | 'forbidden' | 'invalid' | 'slot_taken' | 'not_found' | 'cooldown' | 'not_enough_coins' | 'internal';
 
 export interface ApiError {
   error: ApiErrorCode;
@@ -66,3 +73,12 @@ export interface ApiError {
   /** Для cooldown */
   nextWaterAt?: string;
 }
+
+/** Панель разработчика (бета): POST /api/dev/* — работает только при DEV_TOOLS=true на сервере */
+export type DevAction =
+  | { action: 'coins'; amount: number }
+  | { action: 'skip'; hours: number }
+  | { action: 'ready'; treeId: number }
+  | { action: 'grow'; treeId: number }
+  | { action: 'thirsty'; treeId: number }
+  | { action: 'reset' };

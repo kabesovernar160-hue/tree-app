@@ -2,14 +2,21 @@ import type { FastifyInstance } from 'fastify';
 import type { ParkDto } from '@tree/shared';
 import { gameConfig } from '../config';
 import { upsertUser } from '../services/userService';
-import { getTree, listTrees, plantTree, toDto, validatePlant, waterTree } from '../services/treeService';
+import { settleIncome } from '../economy';
+import { getTree, listTrees, plantTree, seedPricesFor, toDto, validatePlant, waterTree } from '../services/treeService';
 
 export async function treeRoutes(app: FastifyInstance) {
   app.get('/api/park', async (req): Promise<ParkDto> => {
     const user = await upsertUser(req.tgUser);
     const now = new Date();
+    await settleIncome(user.id, now);
     const trees = await listTrees(user.id);
-    return { maxSlots: gameConfig.maxSlots, trees: trees.map((t) => toDto(t, now)), serverTime: now.toISOString() };
+    return {
+      maxSlots: gameConfig.maxSlots,
+      trees: trees.map((t) => toDto(t, now)),
+      seedPrices: seedPricesFor(trees.length),
+      serverTime: now.toISOString(),
+    };
   });
 
   app.get<{ Params: { id: string } }>('/api/trees/:id', async (req) => {

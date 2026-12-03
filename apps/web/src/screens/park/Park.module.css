@@ -62,3 +62,4 @@
 .dot[data-on='true'] { width: 16px; background: #fff; }
 
 .decor { position: absolute; bottom: 0; pointer-events: none; }
+.income { font-style: normal; color: var(--coin-dark); font-weight: 900; }
