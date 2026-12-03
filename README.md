@@ -1,7 +1,7 @@
 # 🌳 Tree App — Telegram Mini App
 
-Дерево-тамагочи в Telegram: поливай дерево, и оно растёт (5 стадий). Если забросить, вянет.
-Стек: grammY · Fastify · Prisma + SQLite · React + Vite · TypeScript. Подробности для разработчиков в [CLAUDE.md](CLAUDE.md), планы в [ROADMAP.md](ROADMAP.md).
+Парк-тамагочи в Telegram: сажай деревья (дуб, сакура, ель, яблоня) на участки, давай им имена и поливай. Каждое растёт через 5 стадий; если забросить — вянет, и бот напомнит.
+Стек: grammY · Fastify · Prisma + Postgres · React + Vite · TypeScript. Прод — Vercel + Neon. Подробности для разработчиков в [CLAUDE.md](CLAUDE.md), планы в [ROADMAP.md](ROADMAP.md).
 
 ## Структура
 ```
@@ -23,24 +23,30 @@ packages/shared — общие типы, конфиг игры, логика р�
 |---|---|
 | `BOT_TOKEN` | Токен от BotFather. Нужен боту и серверу для проверки initData |
 | `WEBAPP_URL` | Публичный https-URL Mini App (адрес туннеля) |
-| `DATABASE_URL` | SQLite, по умолчанию `file:./dev.db` (файл в `apps/server/prisma/`) |
+| `DATABASE_URL` | Postgres. Локально `docker compose up -d db` → `postgresql://postgres:postgres@localhost:5432/tree` |
+| `CRON_SECRET` | Только для Vercel: секрет крона напоминаний |
 | `PORT` | Порт API, по умолчанию 3000 |
 | `WATER_COOLDOWN_HOURS` | Как часто можно поливать, по умолчанию 8 |
 | `REMINDER_AFTER_HOURS` | Через сколько часов без полива бот напоминает, по умолчанию 24 |
+| `DEV_TOOLS` | `true` включает панель разработчика (Профиль → Настройки): выдать монеты, перемотать время, вырастить дерево. Только для беты |
 | `NODE_ENV` / `DEV_AUTH_BYPASS` | `development` + `true` позволяет открыть Mini App в обычном браузере без Telegram (пользователь id=1). **Никогда не включайте в продакшене.** |
 
 ## Запуск локально
 ```bash
 npm install
 cp .env.example .env        # впишите BOT_TOKEN
-npm run db:migrate          # создаёт SQLite и применяет миграции
+docker compose up -d db     # локальный Postgres
+npm run db:migrate          # применяет миграции
 npm run dev:server          # API на :3000
 npm run dev:web             # Mini App на :5173 (/api проксируется на :3000)
 npm run dev:bot             # бот (long polling) + напоминания
 ```
+
+Фронт без бэкенда: `VITE_MOCK=1 npm run dev:web` (мок-данные в памяти, кулдаун 30 с).
+Галерея рисунков деревьев: http://localhost:5173/src/art/gallery.html
 Каждый процесс запускается в отдельном терминале.
 
-Проверки: `npm test` (Vitest) и `npm run typecheck`.
+Проверки: `npm test` (Vitest, нужен запущенный Postgres, каждый тестовый файл получает свою схему) и `npm run typecheck`.
 
 ### Без Telegram
 Поставьте `DEV_AUTH_BYPASS=true` и откройте http://localhost:5173: API примет запросы от тестового пользователя.
@@ -64,15 +70,24 @@ Vite проксирует `/api` на бэкенд, поэтому достат�
 Чтобы проверить напоминание быстро, поставьте `REMINDER_AFTER_HOURS=0.01` и перезапустите бота. Проверка идёт раз в 15 минут и один раз сразу при старте.
 
 ## Деплой
-См. [DEPLOY.md](DEPLOY.md): Render, один Docker-сервис, бот через webhook.
+См. [DEPLOY.md](DEPLOY.md): Vercel + Neon Postgres, бот через webhook, напоминания через Vercel Cron.
 
 ## Как устроена игра
+- В парке `maxSlots` участков (по умолчанию 6, `packages/shared/src/config.ts`). На каждый можно посадить дерево одного из 4 видов.
+- Всё ниже — **для каждого дерева отдельно**.
 - Каждый полив даёт +1 очко роста. Стадии: 0 → семечко, 3 → росток, 7 → саженец, 14 → молодое дерево, 30 → большое дерево.
-- Здоровье держится на 100% в течение 24 ч после полива, затем линейно падает до 0 к 72 ч. Ниже 50% дерево вянет.
-- Streak — сколько дней подряд (по UTC) был хотя бы один полив.
-- Всё считается на сервере (`packages/shared/src/tree.ts`). Клиент получает готовое состояние и время следующего полива.
+- Вода 100% в течение 24 ч после полива, затем линейно падает до 0 к 72 ч. Ниже 50% дерево «хочет пить» и вянет.
+- Streak — дни подряд (UTC) с хотя бы одним поливом; хранится и лучший streak.
+- Монеты: первое дерево бесплатно, следующие семена платные (дуб 40, яблоня 60, ель 90, сакура 120). Деревья сами приносят монеты: 1/2/4/6 в час на стадиях росток…большое дерево, пока напоены.
+- Всё считается на сервере (`packages/shared/src/tree.ts`).
 
 ## API
-Все запросы отправляются с заголовком `Authorization: tma <Telegram.WebApp.initData>`.
-- `GET /api/tree` — состояние дерева. Пользователь и дерево создаются при первом запросе.
-- `POST /api/tree/water` — полить. Если ещё рано, отвечает `429 { error: "cooldown", nextWaterAt }`.
+Все запросы — с заголовком `Authorization: tma <Telegram.WebApp.initData>`. Типы — `packages/shared/src/api.ts`.
+
+| Метод | Ответ |
+|---|---|
+| `GET /api/me` | профиль: имя, аватар, монеты, число деревьев, лучший streak |
+| `GET /api/park` | `{ maxSlots, trees[], serverTime }` |
+| `POST /api/trees` `{species, name, slotIndex}` | новое дерево (400 `invalid`, 409 `slot_taken`) |
+| `GET /api/trees/:id` | дерево (404 `not_found`) |
+| `POST /api/trees/:id/water` | дерево + `stageUp` (429 `cooldown` + `nextWaterAt`) |
