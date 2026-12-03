@@ -1,0 +1,20 @@
+{
+  "name": "tree-app",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev:server": "npm run dev -w @tree/server",
+    "dev:bot": "npm run dev -w @tree/bot",
+    "dev:web": "npm run dev -w @tree/web",
+    "build": "npm run build -w @tree/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "db:migrate": "npm run db:migrate -w @tree/server"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "tsx": "^4.19.0",
+    "vitest": "^2.1.0",
+    "@types/node": "^22.0.0"
+  }
+}

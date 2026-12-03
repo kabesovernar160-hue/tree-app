@@ -1,0 +1,37 @@
+# Tree App — Telegram Mini App «дерево-тамагочи»
+
+Пользователь открывает Mini App через бота, поливает дерево, оно растёт; без полива вянет.
+Текущий этап и будущие — см. ROADMAP.md. **Не добавлять фичи будущих этапов без согласования.**
+
+## Стек
+- Монорепо на npm workspaces, TypeScript везде (strict).
+- `packages/shared` — общие типы API, конфиг игры, чистая логика дерева (`computeTreeState`, `applyWatering`). Тесты: Vitest.
+- `apps/server` — Fastify + Prisma + SQLite. Проверка Telegram initData, API дерева.
+- `apps/bot` — grammY: /start с кнопкой web_app, напоминания (интервальный цикл). Пишет в ту же БД через Prisma-клиент сервера.
+- `apps/web` — React + Vite, `@twa-dev/sdk`. SVG-дерево рисуется кодом, без картинок.
+
+## Команды
+```bash
+npm install
+cp .env.example .env          # заполнить BOT_TOKEN, WEBAPP_URL
+npm run db:migrate            # prisma migrate dev
+npm run dev:server            # API :3000
+npm run dev:web               # Vite :5173 (проксирует /api на :3000)
+npm run dev:bot               # бот (long polling) + напоминания
+npm test                      # vitest
+npm run typecheck
+```
+
+## Правила кода
+- **Клиенту не доверяем.** Telegram ID берётся только из initData, проверенного HMAC на сервере (`apps/server/src/auth/initData.ts`). Время — только серверное.
+- Рост/здоровье/streak считаются в `packages/shared/src/tree.ts` чистыми функциями от `(state, now)`; здоровье в БД не хранится. Любое изменение правил — с тестом в `tree.test.ts`.
+- Игровые константы — только в `packages/shared/src/config.ts` (часть переопределяется через env). Никаких магических чисел в компонентах.
+- Фронт ходит в API только через `apps/web/src/api.ts` (заголовок `Authorization: tma <initData>`).
+- Типы запросов/ответов — в `packages/shared/src/api.ts`, общие для сервера и клиента.
+- Изменения схемы БД — только через `prisma migrate dev --name <описание>`, миграции коммитим.
+- Секреты только в `.env` (в git не попадает). Новую переменную — сразу в `.env.example` и README.
+
+## Git
+- Каждая фича — отдельная ветка (`feat/...`, `fix/...`, `docs/...`, `chore/...`), небольшие коммиты с понятными сообщениями (Conventional Commits: `feat(server): ...`).
+- Перед мерджем: `npm test && npm run typecheck`.
+- Работают два человека — не переписывайте чужую историю (без force-push в общие ветки).
