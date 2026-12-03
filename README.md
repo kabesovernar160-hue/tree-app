@@ -80,15 +80,23 @@ Vite проксирует `/api` на бэкенд, поэтому достат�
 - Вода 100% в течение 24 ч после полива, затем линейно падает до 0 к 72 ч. Ниже 50% дерево «хочет пить» и вянет.
 - Streak — дни подряд (UTC) с хотя бы одним поливом; хранится и лучший streak.
 - Монеты: первое дерево бесплатно, следующие семена платные (дуб 40, яблоня 60, ель 90, сакура 120). Деревья сами приносят монеты: от 1 до 6 в час со стадии «проросток» до «векового дерева» (`incomePerHour` в `config.ts`), пока напоены.
-- Всё считается на сервере (`packages/shared/src/tree.ts`).
+- Лавка (`packages/shared/src/shop.ts`, цены — `shopPrices` в `config.ts`): удобрение (+1 к росту, одному дереву раз в сутки), щит серии (тратится сам при поливе, если серия сгорела), 7 предметов декора для сада.
+- Ежедневный подарок: 10→60 монет по дням серии из 7 дней; пропуск дня — серия с начала.
+- Задания дня (обновляются в 00:00 UTC): полить 2 раза, удобрить, все деревья напоены — награды `questRewards`.
+- Всё считается на сервере (`packages/shared/src/tree.ts`, `economy.ts`, `quests.ts`).
 
 ## API
 Все запросы — с заголовком `Authorization: tma <Telegram.WebApp.initData>`. Типы — `packages/shared/src/api.ts`.
 
 | Метод | Ответ |
 |---|---|
-| `GET /api/me` | профиль: имя, аватар, монеты, число деревьев, лучший streak |
+| `GET /api/me` | профиль: монеты, инвентарь, декор, цены лавки, подарок дня, задания |
 | `GET /api/park` | `{ maxSlots, trees[], serverTime }` |
 | `POST /api/trees` `{species, name, slotIndex}` | новое дерево (400 `invalid`, 409 `slot_taken`) |
 | `GET /api/trees/:id` | дерево (404 `not_found`) |
-| `POST /api/trees/:id/water` | дерево + `stageUp` (429 `cooldown` + `nextWaterAt`) |
+| `POST /api/trees/:id/water` | дерево + `stageUp`, `shieldUsed` (429 `cooldown` + `nextWaterAt`) |
+| `POST /api/trees/:id/fertilize` | дерево + `stageUp` (400 `no_item`, 429 `cooldown` + `nextAt`) |
+| `POST /api/shop/buy` `{item}` | `{ reward: 0, me }` (402 `not_enough_coins`, 409 `already_owned`) |
+| `POST /api/daily` | `{ reward, me }` (409 `already_claimed`) |
+| `POST /api/quests/:id/claim` | `{ reward, me }` (400 `not_done`, 409 `already_claimed`) |
+| `POST /api/dev` | панель разработчика, только при `DEV_TOOLS=true` |

@@ -10,7 +10,7 @@
 - `apps/bot` — grammY: /start с кнопкой web_app, напоминания (интервальный цикл). Пишет в ту же БД через Prisma-клиент сервера.
 - `apps/web` — React + Vite, `@twa-dev/sdk`, Framer Motion, шрифт Nunito (`@fontsource`). Вся графика — SVG-код, без картинок.
   - `src/api/` — клиент API + мок; `src/art/` — рисунки деревьев (`TreeArt`, генераторы видов в `species.tsx`, индивидуальность в `traits.ts`), галерея `src/art/gallery.html`.
-- Монеты: формулы (цены семян, доход деревьев) — ТОЛЬКО в `packages/shared/src/economy.ts` + константы в `config.ts`; операции с балансом (`creditCoins`, `settleIncome`) — `apps/server/src/economy/`. Доход начисляется «лениво»: при чтении парка/профиля и перед поливом.
+- Монеты: формулы (цены семян, доход деревьев, ежедневный подарок) — ТОЛЬКО в `packages/shared/src/economy.ts` + константы в `config.ts`; каталог лавки и задания — `shop.ts`, `quests.ts`; операции с балансом (`creditCoins`, `settleIncome`) — `apps/server/src/economy/`. Доход начисляется «лениво»: при чтении парка/профиля и перед поливом.
 - Панель разработчика (бета): `POST /api/dev` (`apps/server/src/routes/dev.ts`), включается env `DEV_TOOLS=true`. **В проде с реальными игроками — выключить.**
 
 ## Команды
@@ -63,7 +63,8 @@ VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке 
 ## Фронтенд (apps/web/src)
 - `main.tsx` → `initTelegram()` (тема, safe area, expand, haptics) → `StoreProvider` → `App` (вкладки + экран дерева поверх).
 - `design/tokens.css` — вся палитра (светлая/тёмная по `data-theme`). Новые цвета — только токенами, не хардкодом в компонентах (исключение: сцена и рисунки).
-- `ui/` — базовые компоненты (Button, Sheet, Skeleton, ProgressBar, CoinCounter, icons). Иконки — SVG вручную.
-- `scene/` — небо по времени суток (`useTimeOfDay`), холмы, грядка. `shell/` — шапка, tab bar. `screens/` — парк, дерево, профиль, магазин.
+- `ui/` — базовые компоненты (Button, Sheet, Skeleton, ProgressBar, CoinCounter, icons, Toast — `toast()`/`rewardPop()`). Иконки — SVG вручную.
+- `scene/` — небо по времени суток (`useTimeOfDay`), холмы, газон с дорожкой (`Lawn`), декор (`Decor.tsx`, он же в витрине лавки), бабочки/светлячки. `shell/` — шапка, tab bar (Сад, Задания, Лавка, Профиль). `screens/` — сад, задания, лавка, дерево, профиль.
+- Сад: раскладка участков считается в `screens/park/layout.ts` (3 ряда по 2, перспектива). Слоты 0–1 — передний ряд. Таблички имён — в верхнем слое, чтобы кроны их не закрывали.
 - Анимации — Framer Motion, только transform/opacity. Haptics — через `haptic.*` из `telegram.ts`.
 - Проверка в браузере: `VITE_MOCK=1 npm run dev:web`, параметры `?hour=22` (время суток), `?theme=dark`. Скриншоты — Playwright 390×844.
