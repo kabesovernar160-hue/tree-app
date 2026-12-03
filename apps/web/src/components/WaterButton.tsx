@@ -24,14 +24,17 @@ export function WaterButton({ canWater, nextWaterAt, clockSkew, busy, onWater, o
   useEffect(() => {
     if (canWater || !nextWaterAt) return;
     const target = new Date(nextWaterAt).getTime();
-    const id = setInterval(() => {
+    const tick = () => {
       const t = Date.now() + clockSkew;
       setNow(t);
       if (t >= target) {
         clearInterval(id);
         onReady();
       }
-    }, 1000);
+    };
+    const id = setInterval(tick, 1000);
+    // Сразу обновляем «сейчас», иначе первую секунду после полива таймер считается от времени монтирования
+    tick();
     return () => clearInterval(id);
   }, [canWater, nextWaterAt, clockSkew, onReady]);
 

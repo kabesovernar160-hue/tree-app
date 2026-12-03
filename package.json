@@ -9,7 +9,8 @@
     "build": "npm run build -w @tree/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
-    "db:migrate": "npm run db:migrate -w @tree/server"
+    "db:migrate": "npm run db:migrate -w @tree/server",
+    "dev:initdata": "npm run dev:initdata -w @tree/server --"
   },
   "devDependencies": {
     "typescript": "^5.6.0",
