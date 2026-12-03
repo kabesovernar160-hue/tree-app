@@ -6,6 +6,7 @@ export interface TreeRecord {
   growthPoints: number;
   lastWateredAt: Date | null;
   streak: number;
+  bestStreak: number;
   /** Дата последнего полива в формате YYYY-MM-DD (UTC) */
   lastStreakDate: string | null;
   createdAt: Date;
@@ -91,6 +92,7 @@ export function applyWatering(tree: TreeRecord, now: Date, cfg: GameConfig = DEF
     growthPoints: tree.growthPoints + 1,
     lastWateredAt: now,
     streak,
+    bestStreak: Math.max(tree.bestStreak, streak),
     lastStreakDate: today,
   };
 }

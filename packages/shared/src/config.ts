@@ -9,6 +9,11 @@ export interface GameConfig {
   wiltingThreshold: number;
   /** Минимум growthPoints для каждой стадии (индекс = стадия) */
   stageThresholds: readonly number[];
+  /** Сколько участков в парке */
+  maxSlots: number;
+  /** Длина имени дерева */
+  nameMinLength: number;
+  nameMaxLength: number;
 }
 
 export const STAGE_NAMES = ['Семечко', 'Росток', 'Саженец', 'Молодое дерево', 'Большое дерево'] as const;
@@ -19,4 +24,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   deadHours: 72,
   wiltingThreshold: 50,
   stageThresholds: [0, 3, 7, 14, 30],
+  maxSlots: 6,
+  nameMinLength: 1,
+  nameMaxLength: 16,
 };
