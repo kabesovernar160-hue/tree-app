@@ -1,14 +1,17 @@
 import { motion } from 'framer-motion';
+import { useState } from 'react';
 import { SPECIES } from '@tree/shared';
 import { TreeArt } from '../art/TreeArt';
 import { useStore } from '../store';
 import { CoinIcon, DropIcon, FlameIcon, SproutIcon } from '../ui/icons';
 import { ProgressBar } from '../ui/ProgressBar';
 import { Skeleton } from '../ui/Skeleton';
+import { DevPanel } from './dev/DevPanel';
 import css from './Profile.module.css';
 
 export function ProfileScreen({ onOpenTree }: { onOpenTree: (id: number) => void }) {
-  const { me, park } = useStore();
+  const { me, park, refresh } = useStore();
+  const [devOpen, setDevOpen] = useState(false);
 
   if (!me || !park) {
     return (
@@ -57,6 +60,29 @@ export function ProfileScreen({ onOpenTree }: { onOpenTree: (id: number) => void
           </motion.button>
         ))}
       </div>
+
+      <h2 className={css.section}>Настройки</h2>
+      <div className={css.settings}>
+        {me.devTools && (
+          <button className={css.setting} onClick={() => setDevOpen(true)}>
+            <span className={css.settingIcon}>🛠</span>
+            <span className={css.settingText}>Панель разработчика</span>
+            <span className={css.tag}>БЕТА</span>
+            <span className={css.chevron}>›</span>
+          </button>
+        )}
+        <button className={css.setting} onClick={() => refresh()}>
+          <span className={css.settingIcon}>🔄</span>
+          <span className={css.settingText}>Обновить данные</span>
+          <span className={css.chevron}>›</span>
+        </button>
+        <div className={css.setting}>
+          <span className={css.settingIcon}>🌳</span>
+          <span className={css.settingText}>Версия</span>
+          <span className={css.settingValue}>0.2 · бета</span>
+        </div>
+      </div>
+      <DevPanel open={devOpen} onClose={() => setDevOpen(false)} />
     </div>
   );
 }

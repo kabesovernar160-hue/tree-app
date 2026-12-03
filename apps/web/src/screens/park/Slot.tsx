@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import type { TreeDto } from '@tree/shared';
 import { TreeArt } from '../../art/TreeArt';
 import { SoilPatch } from '../../scene/SoilPatch';
-import { DropIcon, PlusIcon } from '../../ui/icons';
+import { CoinIcon, DropIcon, PlusIcon } from '../../ui/icons';
 import css from './Park.module.css';
 
 /** Высота верхушки рисунка (доля от высоты viewBox) для каждой стадии — чтобы капля висела над кроной */
@@ -36,7 +36,8 @@ export function TreeSlot({ tree, justPlanted, onOpen }: { tree: TreeDto; justPla
       <div className={css.soil}><SoilPatch /></div>
       <div className={css.nameTag}>
         <b>{tree.name}</b>
-        <span>{tree.stageName}{tree.incomePerHour > 0 && <> · <i className={css.income}>+{tree.incomePerHour}/ч</i></>}</span>
+        <span>{tree.stageName}</span>
+        {tree.incomePerHour > 0 && <i className={css.income}><CoinIcon size={13} /> +{tree.incomePerHour}/ч</i>}
       </div>
     </motion.button>
   );
