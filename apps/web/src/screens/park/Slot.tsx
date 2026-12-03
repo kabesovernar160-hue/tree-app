@@ -3,10 +3,8 @@ import type { TreeDto } from '@tree/shared';
 import { TreeArt, treeTopFraction } from '../../art/TreeArt';
 import { SoilPatch } from '../../scene/SoilPatch';
 import { DropIcon, PlusIcon } from '../../ui/icons';
-import type { SlotPos } from './layout';
+import { ROW_Z, type SlotPos } from './layout';
 import css from './Park.module.css';
-
-const Z = [7, 6, 5];
 
 /** Дерево на участке. Позиция — центр основания ствола (pos.x, pos.y). */
 export function TreeSlot({ tree, pos, justPlanted, onOpen }: { tree: TreeDto; pos: SlotPos; justPlanted: boolean; onOpen: () => void }) {
@@ -17,7 +15,7 @@ export function TreeSlot({ tree, pos, justPlanted, onOpen }: { tree: TreeDto; po
   return (
     <motion.button
       className={css.slot}
-      style={{ left: pos.x - artW / 2, top: pos.y - artH, width: artW, height: artH + soilW * 0.14, zIndex: Z[pos.row] }}
+      style={{ left: pos.x - artW / 2, top: pos.y - artH, width: artW, height: artH + soilW * 0.14, zIndex: ROW_Z[pos.row] }}
       onClick={onOpen}
       whileTap={{ scale: 0.95 }}
       aria-label={tree.name}
@@ -54,7 +52,7 @@ export function EmptySlot({ pos, onPlant }: { pos: SlotPos; onPlant: () => void 
   return (
     <motion.button
       className={css.slot}
-      style={{ left: pos.x - artW / 2, top: pos.y - btn - 26, width: artW, height: btn + 26 + soilW * 0.14, zIndex: Z[pos.row] }}
+      style={{ left: pos.x - artW / 2, top: pos.y - btn - 26, width: artW, height: btn + 26 + soilW * 0.14, zIndex: ROW_Z[pos.row] }}
       onClick={onPlant}
       whileTap={{ scale: 0.94 }}
       aria-label="Посадить дерево"
