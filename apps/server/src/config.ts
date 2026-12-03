@@ -16,4 +16,6 @@ export const env = {
   port: num('PORT', 3000),
   devAuthBypass: process.env.NODE_ENV === 'development' && process.env.DEV_AUTH_BYPASS === 'true',
   reminderAfterHours: num('REMINDER_AFTER_HOURS', 24),
+  /** Панель разработчика (бета-тест): POST /api/dev. В проде выключить! */
+  devTools: process.env.DEV_TOOLS === 'true',
 };

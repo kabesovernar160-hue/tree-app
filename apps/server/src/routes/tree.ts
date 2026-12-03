@@ -1,47 +1,38 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { CooldownError, type ApiError } from '@tree/shared';
-import { validateInitData, type TelegramUser } from '../auth/initData';
-import { env } from '../config';
-import { getOrCreateTree, toDto, waterTree } from '../services/treeService';
-
-declare module 'fastify' {
-  interface FastifyRequest {
-    tgUser: TelegramUser;
-  }
-}
-
-function authenticate(req: FastifyRequest): TelegramUser | null {
-  const header = req.headers.authorization ?? '';
-  const [scheme, data] = header.split(' ');
-  if (scheme === 'tma' && data) return validateInitData(data, env.botToken);
-  if (env.devAuthBypass) return { id: 1, first_name: 'Dev' };
-  return null;
-}
+import type { FastifyInstance } from 'fastify';
+import type { ParkDto } from '@tree/shared';
+import { gameConfig } from '../config';
+import { upsertUser } from '../services/userService';
+import { settleIncome } from '../economy';
+import { getTree, listTrees, plantTree, seedPricesFor, toDto, validatePlant, waterTree } from '../services/treeService';
 
 export async function treeRoutes(app: FastifyInstance) {
-  app.decorateRequest('tgUser', null as unknown as TelegramUser);
-  app.addHook('preHandler', async (req, reply) => {
-    if (!req.url.startsWith('/api/')) return;
-    const user = authenticate(req);
-    if (!user) return reply.code(401).send({ error: 'unauthorized' } satisfies ApiError);
-    req.tgUser = user;
-  });
-
-  app.get('/api/tree', async (req) => {
-    const tree = await getOrCreateTree(req.tgUser);
-    return toDto({ ...tree, bestStreak: 0 }, new Date());
-  });
-
-  app.post('/api/tree/water', async (req, reply) => {
+  app.get('/api/park', async (req): Promise<ParkDto> => {
+    const user = await upsertUser(req.tgUser);
     const now = new Date();
-    const tree = await getOrCreateTree(req.tgUser);
-    try {
-      return toDto({ ...(await waterTree(tree, now)), bestStreak: 0 }, now);
-    } catch (e) {
-      if (e instanceof CooldownError) {
-        return reply.code(429).send({ error: 'cooldown', nextWaterAt: e.nextWaterAt.toISOString() } satisfies ApiError);
-      }
-      throw e;
-    }
+    await settleIncome(user.id, now);
+    const trees = await listTrees(user.id);
+    return {
+      maxSlots: gameConfig.maxSlots,
+      trees: trees.map((t) => toDto(t, now)),
+      seedPrices: seedPricesFor(trees.length),
+      serverTime: now.toISOString(),
+    };
+  });
+
+  app.get<{ Params: { id: string } }>('/api/trees/:id', async (req) => {
+    const user = await upsertUser(req.tgUser);
+    return toDto(await getTree(user.id, Number(req.params.id)), new Date());
+  });
+
+  app.post('/api/trees', async (req, reply) => {
+    const body = validatePlant(req.body);
+    const user = await upsertUser(req.tgUser);
+    const tree = await plantTree(user.id, body);
+    return reply.code(201).send(toDto(tree, new Date()));
+  });
+
+  app.post<{ Params: { id: string } }>('/api/trees/:id/water', async (req) => {
+    const user = await upsertUser(req.tgUser);
+    return waterTree(user.id, Number(req.params.id), new Date());
   });
 }
