@@ -6,9 +6,10 @@
  * гуще крона и свои детали (цветы, плоды, шишки, корни, дупло).
  * Индивидуальность дерева задаёт TreeTraits (см. traits.ts): пропорции, наклон, раскладка кроны.
  */
+import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import type { SpeciesId } from '@tree/shared';
-import { sproutFor, type SpeciesPalette } from './palette';
+import { mix, sproutFor, type SpeciesPalette } from './palette';
 import { rng, type TreeTraits } from './traits';
 
 type Circle = readonly [x: number, y: number, r: number];
@@ -102,6 +103,16 @@ export function ArtDefs() {
       <clipPath id="trunk-shade">
         <rect x="102" y="0" width="100" height="240" />
       </clipPath>
+      {/* свечение лунного дерева и его семечка-жемчужины */}
+      <radialGradient id="art-orb">
+        <stop offset="0" stopColor="#FFFFFF" stopOpacity="1" />
+        <stop offset="0.45" stopColor="#D6E4FF" stopOpacity="0.75" />
+        <stop offset="1" stopColor="#9DB8FF" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id="art-pearl" cx="0.35" cy="0.35">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset="1" stopColor="#A9BDF5" />
+      </radialGradient>
     </defs>
   );
 }
@@ -137,6 +148,31 @@ function SeedShape({ species }: { species: SpeciesId }) {
         <g>
           <ellipse cx="100" cy="228" rx="10" ry="9" fill="#B9776A" />
           <ellipse cx="97" cy="225" rx="4" ry="3" fill="#F2B8C6" opacity="0.8" />
+        </g>
+      );
+    case 'maple': // крылатка
+      return (
+        <g>
+          <path d="M99 230 Q86 214 89 200 Q100 207 104 228 Z" fill="#E7A157" />
+          <path d="M100 228 Q93 214 92 204" stroke="#C47A35" strokeWidth="1.2" fill="none" />
+          <ellipse cx="101.5" cy="231" rx="5.5" ry="4.5" fill="#A4522B" />
+          <ellipse cx="100" cy="229.5" rx="1.8" ry="1.4" fill="#D98A55" />
+        </g>
+      );
+    case 'wisteria': // стручок с бобами
+      return (
+        <g>
+          <path d="M84 233 Q99 220 117 227 Q103 239 84 233 Z" fill="#8BA65E" />
+          {[92, 100, 108].map((x) => <ellipse key={x} cx={x} cy={230 - (x - 92) * 0.25} rx="3.2" ry="2.4" fill="#A7C276" />)}
+          <path d="M117 227 L121 224" stroke="#6E8A47" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      );
+    case 'moon': // светящаяся жемчужина
+      return (
+        <g>
+          <circle cx="100" cy="228" r="14" fill="url(#art-orb)" opacity="0.7" />
+          <circle cx="100" cy="228" r="8.5" fill="url(#art-pearl)" />
+          <path d="M96 223 Q99 221 102 222" stroke="#FFFFFF" strokeWidth="1.4" fill="none" strokeLinecap="round" />
         </g>
       );
     case 'apple': // яблочное семечко
@@ -180,8 +216,10 @@ export function Germ({ species, droop }: { species: SpeciesId; droop: number }) 
 export function Sprout({ species, pal, droop }: { species: SpeciesId; pal: SpeciesPalette; droop: number }) {
   const g = sproutFor(droop);
   const stem = species === 'sakura' ? '#7A5A4A' : g.dark;
-  const leaf = species === 'spruce' ? pal.main : g.main;
-  const leafLight = species === 'spruce' ? pal.light : g.light;
+  // у ели, клёна и лунного дерева ростки уже своего цвета (хвоя, багрянец, лунная синева)
+  const ownColor = species === 'spruce' || species === 'maple' || species === 'moon';
+  const leaf = ownColor ? pal.main : g.main;
+  const leafLight = ownColor ? pal.light : g.light;
   const a = 22 * droop; // листья опускаются при жажде
 
   if (species === 'spruce') {
@@ -285,6 +323,9 @@ export function buildTree(species: SpeciesId, pal: SpeciesPalette, stage: number
     case 'apple': return apple(pal, s, traits, r);
     case 'sakura': return sakura(pal, s, traits, r);
     case 'spruce': return spruce(pal, s, traits, r);
+    case 'maple': return maple(pal, s, traits, r);
+    case 'wisteria': return wisteria(pal, s, traits, r);
+    case 'moon': return moon(pal, s, traits, r);
   }
 }
 
@@ -466,6 +507,242 @@ function spruce(pal: SpeciesPalette, s: number, t: TreeTraits, r: () => number):
           );
         })}
         <Cones points={cones} />
+      </g>
+    ),
+  };
+}
+
+// ---------- Редкие виды ----------
+
+/** Мерцающие звёздочки вокруг кроны редких деревьев */
+function Twinkles({ points, color, size = 5 }: { points: [number, number][]; color: string; size?: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <g pointerEvents="none">
+      {points.map(([x, y], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${size / 5})`}>
+          <motion.path
+            d="M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3 Z"
+            fill={color}
+            initial={{ scale: 0.6, opacity: 0.5 }}
+            animate={reduce ? { scale: 0.9, opacity: 0.9 } : { scale: [0.3, 1, 0.3], opacity: [0.2, 1, 0.2], rotate: [0, 45, 90] }}
+            transition={reduce ? { duration: 0 } : { duration: 2.2 + (i % 3) * 0.6, repeat: Infinity, delay: i * 0.55, ease: 'easeInOut' }}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Резной кленовый лист, размер ≈ 2 × size */
+export const MAPLE_LEAF = 'M0 -6 L1.6 -2.6 L5 -3.6 L3.2 0 L5.8 2 L1.6 2 L0 6 L-1.6 2 L-5.8 2 L-3.2 0 L-5 -3.6 L-1.6 -2.6 Z';
+
+/** Огненный клён: овальная алая крона, резные золотые листья, мерцание; с 5-й стадии роняет листья (TreeArt) */
+function maple(pal: SpeciesPalette, s: number, t: TreeTraits, r: () => number): FullTreeParts {
+  const H = Math.min(232, pick([72, 108, 148, 188, 226], s) * t.heightK);
+  const rx = Math.min(94, H * pick([0.33, 0.39, 0.43, 0.46, 0.5], s) * t.widthK);
+  const ry = H * 0.37;
+  const top = 240 - H;
+  const dx = t.lean * H * 0.05;
+  const cx = 100 + dx;
+  const cy = top + ry;
+  const wb = pick([5, 8, 11, 15, 21], s);
+  const wt = wb * 0.5;
+  const crownBottom = cy + ry * 0.75;
+  const circles = ringCircles(r, cx, cy, rx, ry, pick([5, 7, 9, 11, 13], s) + extra(t, s), ry * 0.36, ry * 0.52);
+  const branches = circles.slice(1)
+    .filter(([, y]) => y > cy - ry * 0.1)
+    .slice(0, pick([2, 2, 3, 3, 4], s))
+    .map(([x, y]) => {
+      const sy = crownBottom + (240 - crownBottom) * (0.05 + 0.2 * r());
+      const sx = 100 + dx * ((240 - sy) / (240 - cy));
+      return { d: `M${sx} ${sy} Q${(sx + x) / 2} ${sy - 6} ${x} ${y}`, w: Math.max(2.5, wt * 0.6) };
+    });
+  const leafSize = pick([4.2, 5, 5.8, 6.6, 7.4], s);
+  const leaves = scatter(r, cx, cy - ry * 0.05, rx * 0.88, ry * 0.86, pick([3, 5, 7, 10, 13], s)).map(([x, y], i) => ({
+    x, y, rot: r() * 360, k: (leafSize / 6) * (0.8 + 0.4 * r()),
+    fill: i % 3 === 0 ? pal.accent : i % 3 === 1 ? pal.light : pal.accentLight,
+  }));
+  return {
+    top,
+    crownCenter: [cx, cy],
+    trunk: (
+      <g>
+        {s >= 4 && <Roots wb={wb} pal={pal} />}
+        <Trunk pal={pal} d={trunkPath(wb, wt, cx, cy + ry * 0.3, dx * 0.4)} branches={branches} />
+      </g>
+    ),
+    crown: (
+      <g>
+        <Crown circles={circles} pal={pal} />
+        {leaves.map((l, i) => (
+          <g key={i} transform={`translate(${l.x} ${l.y}) rotate(${l.rot}) scale(${l.k})`}>
+            <path d={MAPLE_LEAF} fill={l.fill} />
+            {/* черенок и центральная прожилка — чтобы читался именно кленовый лист */}
+            <path d="M0 6 L0 9 M0 5 L0 -4" stroke={pal.dark} strokeWidth="0.7" strokeLinecap="round" opacity="0.7" />
+          </g>
+        ))}
+        <Twinkles points={scatter(r, cx, cy, rx * 1.05, ry, pick([1, 2, 3, 3, 4], s))} color="#FFE27A" size={pick([3, 3.5, 4, 4.5, 5], s)} />
+      </g>
+    ),
+  };
+}
+
+/**
+ * Кисть глицинии: пышный конус цветков сверху вниз сужается, мягко качается.
+ * Тёмная подложка-конус даёт объём, поверх — «цветки»-бусины двух оттенков и светлые блики.
+ */
+function Cascade({ x, y, len, bead, pal, phase }: { x: number; y: number; len: number; bead: number; pal: SpeciesPalette; phase: number }) {
+  const reduce = useReducedMotion();
+  const n = Math.max(5, Math.round(len / (bead * 0.62)));
+  const accent = pal.accent ?? pal.main;
+  const shadow = mix(accent, '#2A1450', 0.35);
+  const w = bead * 1.05;
+  return (
+    <motion.g
+      animate={reduce ? { rotate: 0 } : { rotate: [-2.5, 2.5] }}
+      transition={{ duration: 2.2 + (phase % 4) * 0.35, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut', delay: (phase % 5) * 0.3 }}
+      style={{ originX: 0.5, originY: 0 }}
+    >
+      <path d={`M${x - w} ${y} Q${x - w * 0.9} ${y + len * 0.6} ${x} ${y + len + bead * 0.4} Q${x + w * 0.9} ${y + len * 0.6} ${x + w} ${y} Z`} fill={shadow} />
+      {Array.from({ length: n }, (_, k) => {
+        const f = k / (n - 1);
+        const rr = bead * (1 - f * 0.6);
+        const side = (k % 2 ? 1 : -1) * rr * 0.45;
+        const cx = x + side + Math.sin(f * 3 + phase) * bead * 0.2;
+        const cy = y + f * len;
+        return (
+          <g key={k}>
+            <circle cx={cx} cy={cy} r={rr} fill={k % 3 === 2 ? pal.accentLight : accent} />
+            {k % 2 === 0 && <circle cx={cx - rr * 0.3} cy={cy - rr * 0.3} r={rr * 0.32} fill={pal.accentLight} opacity="0.8" />}
+          </g>
+        );
+      })}
+    </motion.g>
+  );
+}
+
+/** Глициния: перекрученный ствол, плоский зелёный зонтик и водопад сиреневых гроздьев */
+function wisteria(pal: SpeciesPalette, s: number, t: TreeTraits, r: () => number): FullTreeParts {
+  const H = Math.min(232, pick([70, 104, 140, 176, 212], s) * t.heightK);
+  const rx = Math.min(96, H * pick([0.4, 0.5, 0.56, 0.6, 0.64], s) * t.widthK);
+  const ry = H * 0.19;
+  const top = 240 - H;
+  const dx = t.lean * H * 0.07;
+  const cx = 100 + dx;
+  const cy = top + ry;
+  const wb = pick([5, 8, 11, 15, 20], s);
+  const wt = wb * 0.55;
+  const trunkTop = cy + ry * 0.5;
+  const circles = ringCircles(r, cx, cy, rx, ry, pick([4, 6, 8, 10, 12], s) + extra(t, s), ry * 0.55, ry * 0.85);
+  const branches = [-1, -0.45, 0.45, 1].slice(0, pick([2, 2, 3, 4, 4], s)).map((u) => ({
+    d: `M${cx} ${trunkTop} Q${cx + u * rx * 0.3} ${trunkTop - ry * 0.4} ${cx + u * rx * 0.62} ${cy + ry * 0.15}`,
+    w: Math.max(2.5, wt * 0.55),
+  }));
+  const m = pick([3, 4, 6, 8, 10], s);
+  const bead = pick([3.4, 4.4, 5.4, 6.2, 7], s);
+  const lenK = pick([0.16, 0.2, 0.24, 0.28, 0.32], s);
+  const cascades = Array.from({ length: m }, (_, i) => {
+    const u = m === 1 ? 0 : (i / (m - 1)) * 2 - 1 + (r() - 0.5) * 0.12;
+    const x = clamp(cx + u * rx * 0.88, 8, 192);
+    const y = cy + ry * (0.55 - Math.abs(u) * 0.25);
+    const len = Math.min(234 - y, H * lenK * (0.7 + 0.5 * r()));
+    return { x, y, len, phase: i * 1.7 + r() * 2 };
+  });
+  const back = cascades.filter((_, i) => i % 2 === 1);
+  const front = cascades.filter((_, i) => i % 2 === 0);
+  const strand = `M${100 + wb * 0.35} 239 C${100 - wb * 0.6} ${240 - (240 - trunkTop) * 0.35} ${cx + wb * 0.7} ${240 - (240 - trunkTop) * 0.7} ${cx - wt * 0.2} ${trunkTop + 2}`;
+  return {
+    top,
+    crownCenter: [cx, cy + ry * 0.6],
+    trunk: (
+      <g>
+        {s >= 4 && <Roots wb={wb} pal={pal} />}
+        <Trunk pal={pal} d={trunkPath(wb, wt, cx, trunkTop, -t.lean * 14)} branches={branches} />
+        {/* второй, перекрученный вокруг ствола побег */}
+        {s >= 1 && <path d={strand} stroke={pal.trunkDark} strokeWidth={Math.max(1.5, wb * 0.28)} fill="none" strokeLinecap="round" opacity="0.85" />}
+      </g>
+    ),
+    crown: (
+      <g>
+        {back.map((c, i) => <Cascade key={`b${i}`} {...c} bead={bead * 0.9} pal={pal} />)}
+        <Crown circles={circles} pal={pal} />
+        {front.map((c, i) => <Cascade key={`f${i}`} {...c} bead={bead} pal={pal} />)}
+        <Twinkles points={scatter(r, cx, cy + ry, rx, ry * 1.6, pick([1, 2, 2, 3, 4], s))} color="#FFFFFF" size={pick([3, 3.5, 4, 4.5, 5], s)} />
+      </g>
+    ),
+  };
+}
+
+/** Полумесяц, радиус R */
+function Crescent({ x, y, R }: { x: number; y: number; R: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(-20)`}>
+      <circle r={R * 2} fill="url(#art-orb)" opacity="0.75" />
+      {/* внешняя дуга — полуокружность, внутренняя — пологая дуга большего радиуса: получается серп */}
+      <path d={`M0 ${-R} A${R} ${R} 0 0 0 0 ${R} A${R * 1.35} ${R * 1.35} 0 0 1 0 ${-R} Z`} fill="#FFF3B0" />
+    </g>
+  );
+}
+
+/** Светящийся шар в кроне — мягко пульсирует */
+function Orb({ x, y, rad, i }: { x: number; y: number; rad: number; i: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.circle
+      cx={x} cy={y} r={rad} fill="url(#art-orb)"
+      animate={reduce ? { opacity: 0.9 } : { opacity: [0.55, 1, 0.55] }}
+      transition={{ duration: 2.6 + (i % 3) * 0.7, repeat: Infinity, delay: i * 0.4, ease: 'easeInOut' }}
+    />
+  );
+}
+
+/** Лунное дерево: серебристый тонкий ствол с кольцами, синяя крона со светящимися шарами и звёздами; вековое — с полумесяцем */
+function moon(pal: SpeciesPalette, s: number, t: TreeTraits, r: () => number): FullTreeParts {
+  const H = Math.min(232, pick([72, 106, 146, 184, 222], s) * t.heightK);
+  const rx = Math.min(92, H * pick([0.32, 0.38, 0.42, 0.45, 0.48], s) * t.widthK);
+  const ry = H * 0.36;
+  const top = 240 - H;
+  const dx = t.lean * H * 0.04;
+  const cx = 100 + dx;
+  const cy = top + ry;
+  const wb = pick([4, 7, 10, 13, 17], s);
+  const wt = wb * 0.45;
+  const crownBottom = cy + ry * 0.75;
+  const circles = ringCircles(r, cx, cy, rx, ry, pick([4, 6, 8, 10, 12], s) + extra(t, s), ry * 0.4, ry * 0.58);
+  // ветви закручиваются завитком
+  const branches = circles.slice(1)
+    .filter(([, y]) => y > cy - ry * 0.1)
+    .slice(0, pick([1, 2, 3, 3, 4], s))
+    .map(([x, y]) => {
+      const sy = crownBottom + (240 - crownBottom) * (0.08 + 0.18 * r());
+      const sx = 100 + dx * ((240 - sy) / (240 - cy));
+      const curl = (x < sx ? -1 : 1) * 10;
+      return { d: `M${sx} ${sy} C${sx + curl} ${sy - 4} ${x - curl} ${y + 12} ${x} ${y}`, w: Math.max(2, wt * 0.6) };
+    });
+  const rings = Array.from({ length: pick([1, 2, 3, 3, 4], s) }, (_, i) => 240 - (240 - crownBottom) * (0.18 + i * 0.2));
+  const orbs = scatter(r, cx, cy, rx * 0.8, ry * 0.8, pick([2, 3, 5, 7, 9], s));
+  const orbR = pick([4.5, 5.5, 6.5, 7.5, 8.5], s);
+  return {
+    top,
+    crownCenter: [cx, cy],
+    trunk: (
+      <g>
+        {s >= 4 && <Roots wb={wb} pal={pal} />}
+        <Trunk pal={pal} d={trunkPath(wb, wt, cx, cy + ry * 0.3, dx * 0.3)} branches={branches} />
+        {rings.map((y, i) => {
+          const x = 100 + dx * ((240 - y) / (240 - cy)) * 0.6;
+          const w = wb * (0.5 - i * 0.05);
+          return <path key={i} d={`M${x - w} ${y} Q${x} ${y + 3} ${x + w} ${y - 1}`} stroke={pal.trunkDark} strokeWidth="1.3" fill="none" strokeLinecap="round" />;
+        })}
+      </g>
+    ),
+    crown: (
+      <g>
+        <Crown circles={circles} pal={pal} />
+        {orbs.map(([x, y], i) => <Orb key={i} x={x} y={y} rad={orbR * (0.8 + 0.4 * ((i * 37) % 10) / 10)} i={i} />)}
+        {s === 4 && <Crescent x={cx + rx * 0.18} y={top + ry * 0.55} R={ry * 0.2} />}
+        <Twinkles points={scatter(r, cx, cy, rx * 1.1, ry * 1.05, pick([2, 3, 5, 7, 9], s))} color={pal.accentLight ?? '#FFFFFF'} size={pick([3, 3.5, 4, 4.5, 5], s)} />
       </g>
     ),
   };
