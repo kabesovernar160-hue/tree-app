@@ -10,6 +10,8 @@ export interface TreeRecord {
   /** Дата последнего полива в формате YYYY-MM-DD (UTC) */
   lastStreakDate: string | null;
   createdAt: Date;
+  /** Вид — для множителя дохода (economy.ts); строка, потому что так он лежит в БД */
+  species?: string;
   /** Когда дерево последний раз удобряли */
   lastFertilizedAt?: Date | null;
 }

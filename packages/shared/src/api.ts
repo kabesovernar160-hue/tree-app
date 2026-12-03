@@ -6,7 +6,7 @@
 import type { DailyState } from './economy';
 import type { QuestView } from './quests';
 import type { ConsumableId, DecorId, ShopItemId } from './shop';
-import type { SpeciesId } from './species';
+import type { PremiumSpeciesId, RegularSpeciesId, SpeciesId } from './species';
 
 export interface TreeDto {
   id: number;
@@ -54,8 +54,12 @@ export interface ParkDto {
   maxSlots: number;
   /** Только посаженные деревья; пустые слоты — индексы 0..maxSlots-1, которых нет в trees */
   trees: TreeDto[];
-  /** Сколько сейчас стоит посадить каждый вид (0 — бесплатно, например первое дерево) */
-  seedPrices: Record<SpeciesId, number>;
+  /** Сколько монет сейчас стоит посадить каждый обычный вид (0 — бесплатно, например первое дерево) */
+  seedPrices: Record<RegularSpeciesId, number>;
+  /** Цены редких видов в кристаллах (премиум-валюта — заглушка, см. premium.ts) */
+  premiumSeedPrices: Record<PremiumSpeciesId, number>;
+  /** Можно ли сейчас сажать редкие виды. false — «Скоро»; true только в бете (DEV_TOOLS), бесплатно */
+  premiumAvailable: boolean;
   serverTime: string;
 }
 
@@ -99,7 +103,7 @@ export interface PlantRequest {
 
 export type ApiErrorCode =
   | 'unauthorized' | 'forbidden' | 'invalid' | 'slot_taken' | 'not_found' | 'cooldown' | 'not_enough_coins'
-  | 'already_claimed' | 'not_done' | 'no_item' | 'already_owned' | 'internal';
+  | 'already_claimed' | 'not_done' | 'no_item' | 'already_owned' | 'premium_locked' | 'internal';
 
 export interface ApiError {
   error: ApiErrorCode;

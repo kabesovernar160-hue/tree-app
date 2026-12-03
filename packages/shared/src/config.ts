@@ -1,4 +1,5 @@
 import type { QuestId, ShopItemId } from './shop';
+import type { PremiumSpeciesId, RegularSpeciesId, SpeciesId } from './species';
 
 export interface GameConfig {
   /** Минимальный интервал между поливами, ч */
@@ -17,7 +18,11 @@ export interface GameConfig {
   nameMinLength: number;
   nameMaxLength: number;
   /** Цена семечка по видам, монеты */
-  seedPrices: Readonly<Record<'oak' | 'sakura' | 'spruce' | 'apple', number>>;
+  seedPrices: Readonly<Record<RegularSpeciesId, number>>;
+  /** Цена редких видов в кристаллах (премиум-валюта, пока заглушка — см. premium.ts) */
+  premiumSeedPrices: Readonly<Record<PremiumSpeciesId, number>>;
+  /** Множитель дохода по видам: редкие приносят больше */
+  speciesIncome: Readonly<Record<SpeciesId, number>>;
   /** Первое дерево в парке — бесплатно */
   firstTreeFree: boolean;
   /** Доход дерева в час по стадиям (индекс = стадия). Пока дерево хочет пить — 0 */
@@ -60,6 +65,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   nameMinLength: 1,
   nameMaxLength: 16,
   seedPrices: { oak: 40, apple: 60, spruce: 90, sakura: 120 },
+  premiumSeedPrices: { maple: 30, wisteria: 50, moon: 90 },
+  speciesIncome: { oak: 1, sakura: 1, spruce: 1, apple: 1, maple: 2, wisteria: 2, moon: 3 },
   firstTreeFree: true,
   incomePerHour: [0, 1, 1, 2, 3, 4, 5, 6],
   fertilizerGrowth: 1,

@@ -8,16 +8,20 @@ import {
   fertilizeAvailableAt,
   FertilizeCooldownError,
   incomePerHourNow,
+  isPremiumSpecies,
   isSpeciesId,
+  PREMIUM_SPECIES_IDS,
+  premiumSeedPrice,
+  REGULAR_SPECIES_IDS,
   seedPrice,
-  SPECIES_IDS,
   STAGE_NAMES,
-  type SpeciesId,
+  type PremiumSpeciesId,
+  type RegularSpeciesId,
   type PlantRequest,
   type TreeDto,
   type WaterResultDto,
 } from '@tree/shared';
-import { gameConfig } from '../config';
+import { env, gameConfig } from '../config';
 import { prisma, TX_OPTIONS } from '../db';
 import { creditCoins, settleIncome } from '../economy';
 import { HttpError } from '../errors';
@@ -79,9 +83,23 @@ export function validatePlant(body: unknown): PlantRequest {
   return { species: b.species, name, slotIndex: slot };
 }
 
-/** Цены семян для пользователя с treesCount деревьями */
-export function seedPricesFor(treesCount: number): Record<SpeciesId, number> {
-  return Object.fromEntries(SPECIES_IDS.map((id) => [id, seedPrice(id, treesCount, gameConfig)])) as Record<SpeciesId, number>;
+/** Цены семян (в монетах) для пользователя с treesCount деревьями */
+export function seedPricesFor(treesCount: number): Record<RegularSpeciesId, number> {
+  return Object.fromEntries(REGULAR_SPECIES_IDS.map((id) => [id, seedPrice(id, treesCount, gameConfig)])) as Record<RegularSpeciesId, number>;
+}
+
+/** Цены редких видов в кристаллах */
+export function premiumSeedPricesFor(): Record<PremiumSpeciesId, number> {
+  return Object.fromEntries(PREMIUM_SPECIES_IDS.map((id) => [id, premiumSeedPrice(id, gameConfig)])) as Record<PremiumSpeciesId, number>;
+}
+
+/**
+ * Можно ли сажать редкие виды. Премиум-валюта — заглушка (premium.ts): пока сажать можно только
+ * в бете с DEV_TOOLS=true, и бесплатно. Когда появятся кристаллы — здесь проверка баланса не нужна,
+ * её делает plantTree.
+ */
+export function premiumAvailable(): boolean {
+  return env.devTools;
 }
 
 /** Сажает дерево, списывая цену семечка. Всё в одной транзакции. */
@@ -90,6 +108,14 @@ export async function plantTree(userId: number, req: PlantRequest): Promise<Tree
     return await prisma.$transaction(async (tx) => {
       if (await tx.tree.findFirst({ where: { userId, slotIndex: req.slotIndex } })) {
         throw new HttpError(409, 'slot_taken', 'Участок уже занят');
+      }
+      if (isPremiumSpecies(req.species)) {
+        // TODO(этап 6): когда появятся кристаллы (PREMIUM_ENABLED) — списывать premiumSeedPrice здесь
+        if (!premiumAvailable()) {
+          throw new HttpError(403, 'premium_locked', 'Редкие деревья скоро можно будет посадить за кристаллы 💎');
+        }
+        // бета: бесплатно, чтобы проверить рисунки и доход
+        return tx.tree.create({ data: { userId, species: req.species, name: req.name, slotIndex: req.slotIndex } });
       }
       const count = await tx.tree.count({ where: { userId } });
       const price = seedPrice(req.species, count, gameConfig);
