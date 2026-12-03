@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useState } from 'react';
 import { ParkScreen } from './screens/park/ParkScreen';
+import { TreeScreen } from './screens/tree/TreeScreen';
 import { Header } from './shell/Header';
 import { TAB_TITLES, type NavState, type Tab } from './shell/nav';
 import css from './shell/Shell.module.css';
@@ -67,7 +68,7 @@ export function App() {
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 40 }}
           >
-            <Soon title="Дерево" />
+            <TreeScreen treeId={nav.treeId} onClose={closeTree} />
           </motion.div>
         )}
       </AnimatePresence>
