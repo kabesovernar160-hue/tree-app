@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/index.ts",
     "start": "tsx --env-file=../../.env src/index.ts",
+    "dev:initdata": "tsx --env-file=../../.env scripts/devInitData.ts",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "postinstall": "prisma generate",
