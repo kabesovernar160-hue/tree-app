@@ -2,12 +2,14 @@ import { motion } from 'framer-motion';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DECOR_IDS, type DecorId, type TreeDto } from '@tree/shared';
 import { useTimeOfDay } from '../../hooks/useTimeOfDay';
+import { Birds } from '../../scene/Birds';
 import { Critters } from '../../scene/Critters';
 import { DecorArt, FenceRow } from '../../scene/Decor';
 import { Hills } from '../../scene/Hills';
 import { Lawn } from '../../scene/Lawn';
 import { SCENE } from '../../scene/palette';
 import { Sky } from '../../scene/Sky';
+import { Strollers } from '../../scene/Strollers';
 import { useStore } from '../../store';
 import { Skeleton } from '../../ui/Skeleton';
 import { parkLayout, type ParkLayout } from './layout';
@@ -83,6 +85,9 @@ export function ParkScreen({ onOpenTree }: { onOpenTree: (id: number) => void })
                 const t = bySlot.get(i) ?? null;
                 return <SlotTag key={`g${i}`} tree={t} pos={layout.slots[i]} onClick={() => (t ? onOpenTree(t.id) : setPlantSlot(i))} />;
               })}
+              {/* жизнь сада: прохожие и птицы (рисуются после деревьев — при равном z-index впереди) */}
+              <Strollers layout={layout} trees={park.trees} />
+              <Birds layout={layout} trees={park.trees} night={night} />
               {park.trees.length === 0 && (
                 <motion.div className={css.hint} style={{ top: layout.slots[0].y - layout.slots[0].artW * 0.75 }}
                   initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
