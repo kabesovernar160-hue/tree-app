@@ -1,16 +1,14 @@
 import { motion } from 'framer-motion';
 import type { TreeDto } from '@tree/shared';
-import { TreeArt } from '../../art/TreeArt';
+import { TreeArt, treeTopFraction } from '../../art/TreeArt';
 import { SoilPatch } from '../../scene/SoilPatch';
 import { CoinIcon, DropIcon, PlusIcon } from '../../ui/icons';
 import css from './Park.module.css';
 
-/** Высота верхушки рисунка (доля от высоты viewBox) для каждой стадии — чтобы капля висела над кроной */
-const TOP = [0.16, 0.26, 0.5, 0.72, 0.98];
-
 export function TreeSlot({ tree, justPlanted, onOpen }: { tree: TreeDto; justPlanted: boolean; onOpen: () => void }) {
   const artW = 190;
-  const bubbleBottom = artW * 1.2 * TOP[tree.stage] + 6;
+  // капля висит над верхушкой кроны конкретного дерева
+  const bubbleBottom = artW * 1.2 * treeTopFraction(tree.species, tree.stage, tree.id) + 6;
   return (
     <motion.button className={css.slot} onClick={onOpen} whileTap={{ scale: 0.95 }} aria-label={tree.name}>
       <div className={css.art}>
@@ -20,7 +18,7 @@ export function TreeSlot({ tree, justPlanted, onOpen }: { tree: TreeDto; justPla
           transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.1 }}
           style={{ width: artW, transformOrigin: '50% 100%' }}
         >
-          <TreeArt species={tree.species} stage={tree.stage} water={tree.water} swayPhase={tree.slotIndex} />
+          <TreeArt species={tree.species} stage={tree.stage} water={tree.water} swayPhase={tree.slotIndex} seed={tree.id} />
         </motion.div>
         <motion.div
           className={css.bubble}

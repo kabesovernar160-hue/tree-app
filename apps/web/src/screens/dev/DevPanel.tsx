@@ -67,7 +67,7 @@ export function DevPanel({ open, onClose }: { open: boolean; onClose: () => void
       {!park?.trees.length && <div className={css.note}>В парке пока нет деревьев.</div>}
       {park?.trees.map((t) => (
         <div key={t.id} className={css.tree}>
-          <div className={css.treeArt}><TreeArt species={t.species} stage={t.stage} water={t.water} /></div>
+          <div className={css.treeArt}><TreeArt species={t.species} stage={t.stage} water={t.water} seed={t.id} /></div>
           <div className={css.treeInfo}>
             <b>{t.name}</b>
             <span>{SPECIES[t.species].title} · ст. {t.stage + 1} · 💧{t.water}% · {t.canWater ? 'можно полить' : 'кулдаун'}</span>

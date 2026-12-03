@@ -9,7 +9,7 @@
 - `apps/server` — Fastify + Prisma + SQLite. Проверка Telegram initData, API дерева.
 - `apps/bot` — grammY: /start с кнопкой web_app, напоминания (интервальный цикл). Пишет в ту же БД через Prisma-клиент сервера.
 - `apps/web` — React + Vite, `@twa-dev/sdk`, Framer Motion, шрифт Nunito (`@fontsource`). Вся графика — SVG-код, без картинок.
-  - `src/api/` — клиент API + мок; `src/art/` — рисунки деревьев (`TreeArt`), галерея `src/art/gallery.html`.
+  - `src/api/` — клиент API + мок; `src/art/` — рисунки деревьев (`TreeArt`, генераторы видов в `species.tsx`, индивидуальность в `traits.ts`), галерея `src/art/gallery.html`.
 - Монеты: формулы (цены семян, доход деревьев) — ТОЛЬКО в `packages/shared/src/economy.ts` + константы в `config.ts`; операции с балансом (`creditCoins`, `settleIncome`) — `apps/server/src/economy/`. Доход начисляется «лениво»: при чтении парка/профиля и перед поливом.
 - Панель разработчика (бета): `POST /api/dev` (`apps/server/src/routes/dev.ts`), включается env `DEV_TOOLS=true`. **В проде с реальными игроками — выключить.**
 
@@ -51,6 +51,8 @@ VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке 
 - **Часть A** (бэкенд/бот/монеты/рисунки): `packages/shared`, `apps/server`, `apps/bot`, `apps/web/src/art/`, `apps/web/src/api/`.
 - **Часть B** (оболочка/экраны/дизайн): остальное в `apps/web/` — см. `HANDOFF-2.md`.
 - Контракт: `packages/shared/src/api.ts` (DTO), `species.ts`, props `TreeArt`. Меняется только по договорённости обеих сторон.
+- Стадий 8 (`STAGE_NAMES`, `MAX_STAGE` в `config.ts`). Не хардкодить число стадий в компонентах: брать `MAX_STAGE`, высоту кроны — `treeTopFraction()`.
+- Везде, где рисуется конкретное дерево, передавать `<TreeArt seed={tree.id}>`, иначе оно потеряет свою внешность. Без `seed` рисуется эталон вида (превью в шторке).
 - Мок (`apps/web/src/api/mock.ts`) обязан вести себя как сервер: при изменении API обновлять оба.
 
 ## Фронтенд (apps/web/src)

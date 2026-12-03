@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { DEFAULT_CONFIG, SPECIES_LIST, type SpeciesId, type TreeDto } from '@tree/shared';
+import { DEFAULT_CONFIG, MAX_STAGE, SPECIES_LIST, type SpeciesId, type TreeDto } from '@tree/shared';
 import { TreeArt } from '../../art/TreeArt';
 import { errorText, useStore } from '../../store';
 import { haptic } from '../../telegram';
@@ -62,7 +62,7 @@ export function PlantSheet({ slotIndex, onClose, onPlanted }: Props) {
               onClick={() => { haptic.select(); setSpecies(s.id); }}>
               <div className={css.preview} data-species={s.id}>
                 <div style={{ width: 92 }}>
-                  <TreeArt species={s.id} stage={4} swayPhase={s.id.length} />
+                  <TreeArt species={s.id} stage={MAX_STAGE} swayPhase={s.id.length} />
                 </div>
               </div>
               <div className={css.price} data-free={(prices?.[s.id] ?? 0) === 0} data-short={(prices?.[s.id] ?? 0) > coins}>

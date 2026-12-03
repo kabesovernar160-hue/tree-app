@@ -44,8 +44,8 @@ export function Celebration({ tree, onClose }: { tree: TreeDto | null; onClose: 
               margin: '10px 0 0', height: 190, borderRadius: 22, overflow: 'hidden', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
               background: 'linear-gradient(180deg, #9ad6f7 0%, #dff4fd 74%, #8ccf6c 74%, #6db54d 100%)',
             }}>
-              <div style={{ width: tree.stage >= 3 ? 150 : 190, marginBottom: 14 }}>
-                <TreeArt species={tree.species} stage={tree.stage} />
+              <div style={{ width: tree.stage >= 5 ? 150 : 190, marginBottom: 14 }}>
+                <TreeArt species={tree.species} stage={tree.stage} seed={tree.id} />
               </div>
             </div>
             <h2 style={{ fontSize: 26, fontWeight: 900, marginTop: 4 }}>{tree.stageName}</h2>

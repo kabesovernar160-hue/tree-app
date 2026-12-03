@@ -96,7 +96,7 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
         <div className={css.heroGround} style={{ background: `linear-gradient(180deg, ${pal.grass}, ${pal.grassDark})` }} />
         <div className={css.heroTree}>
           <motion.div className={css.heroArt} animate={watering ? { y: [0, -4, 0] } : { y: 0 }} transition={{ duration: 0.6 }}>
-            <TreeArt species={tree.species} stage={tree.stage} water={tree.water} watering={watering} />
+            <TreeArt species={tree.species} stage={tree.stage} water={tree.water} watering={watering} seed={tree.id} />
           </motion.div>
           <div className={css.heroSoil}><SoilPatch /></div>
         </div>

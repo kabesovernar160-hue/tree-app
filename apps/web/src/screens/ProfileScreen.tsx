@@ -47,7 +47,7 @@ export function ProfileScreen({ onOpenTree }: { onOpenTree: (id: number) => void
         {park.trees.map((t, i) => (
           <motion.button key={t.id} className={css.row} onClick={() => onOpenTree(t.id)}
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileTap={{ scale: 0.97 }}>
-            <div className={css.rowArt}><TreeArt species={t.species} stage={t.stage} water={t.water} swayPhase={i} /></div>
+            <div className={css.rowArt}><TreeArt species={t.species} stage={t.stage} water={t.water} swayPhase={i} seed={t.id} /></div>
             <div className={css.rowInfo}>
               <b>{t.name}</b>
               <span>{SPECIES[t.species].title} · {t.stageName}</span>
