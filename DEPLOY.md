@@ -20,15 +20,16 @@
 | `WEBAPP_URL` | необязательно (по умолчанию адрес проекта) |
 
 ## Деплой
+Сборка идёт на Vercel: CLI загружает исходники, Vercel выполняет `npm run build:vercel`,
+и тот же скрипт применяет миграции к Neon (`prisma migrate deploy` по `DATABASE_URL_UNPOOLED`).
 ```bash
-npm install
-npx vercel link                                  # один раз
-npx vercel env pull .env.vercel                  # переменные проекта
-DATABASE_URL=$(grep ^DATABASE_URL_UNPOOLED= .env.vercel | cut -d= -f2- | tr -d '"') \
-  npx prisma migrate deploy --schema apps/server/prisma/schema.prisma   # миграции
-npm run build:vercel
-npx vercel deploy --prebuilt --prod
+npx vercel link            # один раз
+npx vercel deploy --prod
 ```
+Настройки проекта на Vercel: Framework — Other, Build Command — `npm run build:vercel`, Node 22.
+
+Локальная сборка (`npm run build:vercel && npx vercel deploy --prebuilt --prod`) миграции не применяет.
+
 После первого деплоя (или смены домена) переустановите webhook бота:
 `https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<домен>/telegram/<secret>&secret_token=<secret>`,
 где `<secret>` — первые 32 символа sha256(BOT_TOKEN) в hex (`apps/bot/src/vercel.ts → webhookSecret`).

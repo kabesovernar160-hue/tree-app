@@ -3,7 +3,8 @@
  *   static/            — собранный Mini App (apps/web/dist)
  *   functions/api.func — одна Node-функция (apps/bot/src/vercel.ts, бандл esbuild) + Prisma Client с движком для Vercel
  *   config.json        — маршруты (/api/*, /telegram/* → функция; остальное — SPA) и крон напоминаний
- * Деплой: npx vercel deploy --prebuilt --prod
+ * Деплой: npx vercel deploy --prod (сборка на Vercel: там же применяются миграции к Neon)
+ *     или npx vercel deploy --prebuilt --prod (сборка локально, миграции — вручную, см. DEPLOY.md)
  */
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,6 +18,18 @@ const run = (cmd) => execSync(cmd, { cwd: root, stdio: 'inherit' });
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(fn, { recursive: true });
+
+// 0. Миграции БД — только при сборке на Vercel (там есть доступ к Neon и переменные проекта).
+//    Прямой (не пулер) адрес: pgbouncer не поддерживает advisory lock, который берёт migrate.
+if (process.env.VERCEL) {
+  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL не задан: подключите Neon к проекту (Storage → Connect)');
+  execSync('npx prisma migrate deploy --schema apps/server/prisma/schema.prisma', {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: url },
+  });
+}
 
 // 1. Prisma Client (с движком rhel-openssl-3.0.x) и фронт
 run('npx prisma generate --schema apps/server/prisma/schema.prisma');
