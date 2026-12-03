@@ -1,0 +1,71 @@
+.wrap { padding: calc(72px + var(--safe-top)) 16px calc(var(--tabbar-h) + 36px + var(--safe-bottom)); }
+
+.daily {
+  position: relative; padding: 18px 16px 16px; border-radius: var(--radius-l); overflow: hidden;
+  background: linear-gradient(150deg, #ffe7b8 0%, #ffd4c2 55%, #ffc6d6 100%); color: #3b2f2a; box-shadow: var(--shadow);
+}
+[data-theme='dark'] .daily { background: linear-gradient(150deg, #4a3a2a 0%, #4a2f38 100%); color: var(--text); }
+.daily::before {
+  content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+.dailyHead { position: relative; display: flex; align-items: center; gap: 12px; }
+.dailyHead h2 { font-size: 20px; font-weight: 900; }
+.dailyHead p { font-size: 13px; opacity: 0.75; margin-top: 2px; line-height: 1.25; }
+.giftBox {
+  flex: none; width: 62px; height: 62px; border-radius: 20px; background: rgba(255, 255, 255, 0.75);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(200, 100, 60, 0.2);
+}
+[data-theme='dark'] .giftBox { background: rgba(255, 255, 255, 0.12); }
+
+.days { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 16px 0 14px; }
+.day {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6); font-size: 11px; font-weight: 800; color: #8c6e5e;
+}
+[data-theme='dark'] .day { background: rgba(255, 255, 255, 0.08); color: var(--text-muted); }
+.day b { font-size: 13px; font-weight: 900; color: #3b2f2a; }
+[data-theme='dark'] .day b { color: var(--text); }
+.day[data-got='true'] { background: var(--primary); color: #fff; }
+.day[data-got='true'] b { color: #fff; }
+.day[data-today='true'] { background: #fff; color: var(--accent); box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(255, 140, 60, 0.35); }
+[data-theme='dark'] .day[data-today='true'] { background: var(--surface); }
+.day[data-big='true']:not([data-got='true']) { background: linear-gradient(180deg, #fff2c6, #ffd98a); }
+[data-theme='dark'] .day[data-big='true']:not([data-got='true']) { background: rgba(255, 200, 61, 0.25); }
+.next {
+  position: relative; text-align: center; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.55);
+  font-size: 15px; font-weight: 800;
+}
+[data-theme='dark'] .next { background: rgba(255, 255, 255, 0.08); }
+.next b { font-variant-numeric: tabular-nums; }
+
+.sectionHead { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 4px 12px; gap: 8px; }
+.sectionHead h2 { font-size: 21px; font-weight: 900; }
+.sectionHead span { font-size: 12.5px; color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.quest {
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 12px; border-radius: 22px;
+  background: var(--surface); box-shadow: var(--shadow); transition: opacity 0.3s;
+}
+.quest[data-state='claimed'] { opacity: 0.6; }
+.quest[data-state='done'] { box-shadow: 0 0 0 2.5px var(--primary), var(--shadow); }
+.questIcon { flex: none; width: 50px; height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+.questBody { flex: 1; min-width: 0; }
+.questBody b { display: block; font-size: 15.5px; font-weight: 900; line-height: 1.2; }
+.questProgress { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.questProgress span { font-size: 13px; font-weight: 900; color: var(--text-muted); min-width: 30px; text-align: right; }
+.reward {
+  flex: none; display: flex; align-items: center; gap: 3px; padding: 6px 10px; border-radius: 12px;
+  background: var(--surface-2); font-weight: 900; font-size: 14px; color: var(--text-muted);
+}
+.claim {
+  flex: none; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px; border-radius: 14px;
+  background: var(--primary); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 4px 0 var(--primary-dark);
+}
+.claimed {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--primary-soft); color: var(--primary);
+}
+.foot { text-align: center; font-size: 12.5px; color: var(--text-muted); margin-top: 16px; line-height: 1.4; }
+[data-theme='dark'] .daily::before { background: rgba(255, 255, 255, 0.05); }

@@ -1,28 +1,76 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  /// rhel-openssl-3.0.x — рантайм Vercel Functions (Node 22)
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id         Int      @id @default(autoincrement())
-  telegramId BigInt   @unique
-  firstName  String?
-  createdAt  DateTime @default(now())
-  tree       Tree?
+  id             Int               @id @default(autoincrement())
+  telegramId     BigInt            @unique
+  firstName      String?
+  photoUrl       String?
+  coins          Int               @default(0)
+  createdAt      DateTime          @default(now())
+  /// Расходники (packages/shared/src/shop.ts)
+  fertilizer     Int               @default(0)
+  shield         Int               @default(0)
+  /// Купленный декор: DecorId[]
+  decor          String[]          @default([])
+  /// Ежедневный подарок: дата последнего (YYYY-MM-DD, UTC) и длина серии
+  lastDailyDate  String?
+  dailyStreak    Int               @default(0)
+  /// Задания дня: счётчики за день questDate (YYYY-MM-DD, UTC) и уже полученные награды
+  questDate      String?
+  questWater     Int               @default(0)
+  questFertilize Int               @default(0)
+  questClaimed   String[]          @default([])
+  trees          Tree[]
+  coinTxs        CoinTransaction[]
 }
 
 model Tree {
-  id             Int       @id @default(autoincrement())
-  userId         Int       @unique
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  growthPoints   Int       @default(0)
-  lastWateredAt  DateTime?
-  streak         Int       @default(0)
-  lastStreakDate String?
-  lastReminderAt DateTime?
-  createdAt      DateTime  @default(now())
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// oak | sakura | spruce | apple (packages/shared/src/species.ts)
+  species          String
+  name             String
+  slotIndex        Int
+  growthPoints     Int       @default(0)
+  /// Кэш стадии на момент последнего изменения. Источник правды — расчёт в @tree/shared.
+  stage            Int       @default(0)
+  /// Кэш уровня воды на момент последнего полива. Актуальное значение считается по времени.
+  water            Int       @default(100)
+  lastWateredAt    DateTime?
+  plantedAt        DateTime  @default(now())
+  streak           Int       @default(0)
+  bestStreak       Int       @default(0)
+  lastStreakDate   String?
+  lastReminderAt   DateTime?
+  /// До какого момента доход дерева уже начислен
+  incomeAt         DateTime  @default(now())
+  /// Дробный остаток дохода (монеты начисляются целыми)
+  incomeCarry      Float     @default(0)
+  lastFertilizedAt DateTime?
+
+  @@unique([userId, slotIndex])
+  @@index([lastWateredAt])
+}
+
+model CoinTransaction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  /// tree_income | seed_purchase | shop_purchase | daily_gift | quest_reward | dev_grant (apps/server/src/economy)
+  reason    String
+  treeId    Int?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

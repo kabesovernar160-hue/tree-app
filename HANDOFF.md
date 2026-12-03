@@ -11,7 +11,7 @@
 ## Текущее состояние
 Этап 1 (MVP) написан и лежит в ветке `claude/festive-cerf-bj8w5f`:
 - `packages/shared` — логика роста/здоровья/streak (чистые функции + тесты).
-- `apps/server` — Fastify + Prisma/SQLite, проверка initData, `GET /api/tree`, `POST /api/tree/water`.
+- `apps/server` — Fastify + Prisma (сейчас Postgres), проверка initData, `GET /api/tree`, `POST /api/tree/water`.
 - `apps/web` — React Mini App: SVG-дерево (5 стадий), шкала воды, кнопка полива с таймером, streak.
 - `apps/bot` — grammY: `/start` с кнопкой Mini App, напоминания через 24 ч.
 - 8 тестов проходят, typecheck чистый. Проверено без Telegram (DEV_AUTH_BYPASS), в реальном Telegram ещё НЕ проверялось.

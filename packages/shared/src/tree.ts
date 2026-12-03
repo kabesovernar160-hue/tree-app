@@ -10,6 +10,8 @@ export interface TreeRecord {
   /** Дата последнего полива в формате YYYY-MM-DD (UTC) */
   lastStreakDate: string | null;
   createdAt: Date;
+  /** Когда дерево последний раз удобряли */
+  lastFertilizedAt?: Date | null;
 }
 
 export interface TreeState {
@@ -56,6 +58,15 @@ export function currentStreak(tree: TreeRecord, now: Date): number {
   return tree.lastStreakDate === today || tree.lastStreakDate === yesterday ? tree.streak : 0;
 }
 
+/**
+ * Серия, которую ещё можно спасти щитом: день пропущен (currentStreak уже 0), но серия была.
+ * 0 — спасать нечего.
+ */
+export function brokenStreak(tree: TreeRecord, now: Date): number {
+  if (!tree.lastStreakDate || tree.streak <= 0) return 0;
+  return currentStreak(tree, now) === 0 ? tree.streak : 0;
+}
+
 export function computeTreeState(tree: TreeRecord, now: Date, cfg: GameConfig = DEFAULT_CONFIG): TreeState {
   const health = healthAt(tree, now, cfg);
   const next = nextWaterAt(tree, cfg);
@@ -77,14 +88,25 @@ export class CooldownError extends Error {
   }
 }
 
+export interface WateringOptions {
+  /** Потратить щит: если серия сгорела, она продолжается, а не начинается с 1 */
+  shield?: boolean;
+}
+
 /** Возвращает обновлённую запись после полива или бросает CooldownError */
-export function applyWatering(tree: TreeRecord, now: Date, cfg: GameConfig = DEFAULT_CONFIG): TreeRecord {
+export function applyWatering(
+  tree: TreeRecord,
+  now: Date,
+  cfg: GameConfig = DEFAULT_CONFIG,
+  opts: WateringOptions = {},
+): TreeRecord {
   const next = nextWaterAt(tree, cfg);
   if (next && now < next) throw new CooldownError(next);
 
   const today = utcDay(now);
   let streak: number;
   if (tree.lastStreakDate === today) streak = tree.streak;
+  else if (opts.shield && brokenStreak(tree, now) > 0) streak = tree.streak + 1;
   else streak = currentStreak(tree, now) + 1;
 
   return {
@@ -95,4 +117,30 @@ export function applyWatering(tree: TreeRecord, now: Date, cfg: GameConfig = DEF
     bestStreak: Math.max(tree.bestStreak, streak),
     lastStreakDate: today,
   };
+}
+
+// ---------- Удобрение ----------
+
+export function nextFertilizeAt(tree: TreeRecord, cfg: GameConfig = DEFAULT_CONFIG): Date | null {
+  if (!tree.lastFertilizedAt) return null;
+  return new Date(tree.lastFertilizedAt.getTime() + cfg.fertilizerCooldownHours * HOUR);
+}
+
+/** Когда снова можно удобрить; null — можно сейчас */
+export function fertilizeAvailableAt(tree: TreeRecord, now: Date, cfg: GameConfig = DEFAULT_CONFIG): Date | null {
+  const next = nextFertilizeAt(tree, cfg);
+  return next && now < next ? next : null;
+}
+
+export class FertilizeCooldownError extends Error {
+  constructor(public readonly nextAt: Date) {
+    super('Too early to fertilize');
+  }
+}
+
+/** Удобрение: +fertilizerGrowth очков роста, не чаще раза в fertilizerCooldownHours. Воду и серию не трогает. */
+export function applyFertilizer(tree: TreeRecord, now: Date, cfg: GameConfig = DEFAULT_CONFIG): TreeRecord {
+  const next = fertilizeAvailableAt(tree, now, cfg);
+  if (next) throw new FertilizeCooldownError(next);
+  return { ...tree, growthPoints: tree.growthPoints + cfg.fertilizerGrowth, lastFertilizedAt: now };
 }

@@ -1,0 +1,13 @@
+-- AlterTable
+ALTER TABLE "Tree" ADD COLUMN     "lastFertilizedAt" TIMESTAMP(3);
+
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "dailyStreak" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "decor" TEXT[] DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN     "fertilizer" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "lastDailyDate" TEXT,
+ADD COLUMN     "questClaimed" TEXT[] DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN     "questDate" TEXT,
+ADD COLUMN     "questFertilize" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "questWater" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "shield" INTEGER NOT NULL DEFAULT 0;
