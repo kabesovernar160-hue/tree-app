@@ -53,7 +53,7 @@ export function App() {
         </motion.div>
       </AnimatePresence>
 
-      <Header title={TAB_TITLES[nav.tab]} coins={me?.coins ?? null} />
+      <Header title={TAB_TITLES[nav.tab]} coins={me?.coins ?? null} solid={nav.tab !== 'park'} />
       <TabBar active={nav.tab} onChange={setTab} />
 
       <AnimatePresence>

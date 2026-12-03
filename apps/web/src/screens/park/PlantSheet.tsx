@@ -5,7 +5,7 @@ import { TreeArt } from '../../art/TreeArt';
 import { errorText, useStore } from '../../store';
 import { haptic } from '../../telegram';
 import { Button } from '../../ui/Button';
-import { DiceIcon } from '../../ui/icons';
+import { CoinIcon, DiceIcon } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
 import css from './PlantSheet.module.css';
 
@@ -19,7 +19,9 @@ interface Props {
 }
 
 export function PlantSheet({ slotIndex, onClose, onPlanted }: Props) {
-  const { plant } = useStore();
+  const { plant, park, me } = useStore();
+  const prices = park?.seedPrices;
+  const coins = me?.coins ?? 0;
   const [species, setSpecies] = useState<SpeciesId>('oak');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,9 @@ export function PlantSheet({ slotIndex, onClose, onPlanted }: Props) {
   }, [slotIndex]);
 
   const len = [...name.trim()].length;
-  const valid = len >= MIN && len <= MAX;
+  const price = prices?.[species] ?? 0;
+  const affordable = coins >= price;
+  const valid = len >= MIN && len <= MAX && affordable;
 
   const submit = async () => {
     if (slotIndex === null || !valid || busy) return;
@@ -61,6 +65,9 @@ export function PlantSheet({ slotIndex, onClose, onPlanted }: Props) {
                   <TreeArt species={s.id} stage={4} swayPhase={s.id.length} />
                 </div>
               </div>
+              <div className={css.price} data-free={(prices?.[s.id] ?? 0) === 0} data-short={(prices?.[s.id] ?? 0) > coins}>
+                {(prices?.[s.id] ?? 0) === 0 ? 'Бесплатно' : <><CoinIcon size={16} />{prices?.[s.id]}</>}
+              </div>
               <div className={css.cardTitle}>{s.emoji} {s.title}</div>
               <div className={css.cardDesc}>{s.description}</div>
               {on && (
@@ -84,12 +91,12 @@ export function PlantSheet({ slotIndex, onClose, onPlanted }: Props) {
           <DiceIcon size={26} />
         </motion.button>
       </div>
-      <div className={css.hint} data-error={Boolean(error) || len > MAX}>
-        {error ?? (len > MAX ? `Слишком длинно: не больше ${MAX} символов` : `${len}/${MAX}`)}
+      <div className={css.hint} data-error={Boolean(error) || len > MAX || !affordable}>
+        {error ?? (!affordable ? `Не хватает ${price - coins} монет — деревья приносят их сами, загляни позже` : len > MAX ? `Слишком длинно: не больше ${MAX} символов` : `${len}/${MAX}`)}
       </div>
 
       <Button size="l" block disabled={!valid || busy} onClick={submit}>
-        {busy ? 'Сажаем…' : '🌱 Посадить'}
+        {busy ? 'Сажаем…' : price > 0 ? <>🌱 Посадить за {price} <CoinIcon size={22} /></> : '🌱 Посадить бесплатно'}
       </Button>
     </Sheet>
   );

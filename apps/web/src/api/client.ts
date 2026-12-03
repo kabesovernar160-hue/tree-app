@@ -1,5 +1,5 @@
 import WebApp from '@twa-dev/sdk';
-import type { ApiError, MeDto, ParkDto, PlantRequest, TreeDto, WaterResultDto } from '@tree/shared';
+import type { ApiError, DevAction, MeDto, ParkDto, PlantRequest, TreeDto, WaterResultDto } from '@tree/shared';
 
 export class ApiRequestError extends Error {
   constructor(public readonly status: number, public readonly body: ApiError) {
@@ -13,6 +13,8 @@ export interface Api {
   tree(id: number): Promise<TreeDto>;
   plant(req: PlantRequest): Promise<TreeDto>;
   water(id: number): Promise<WaterResultDto>;
+  /** Панель разработчика (бета) */
+  dev(action: DevAction): Promise<{ ok: true }>;
 }
 
 async function request<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<T> {
@@ -41,4 +43,5 @@ export const httpApi: Api = {
   tree: (id) => request(`/api/trees/${id}`),
   plant: (req) => request('/api/trees', { method: 'POST', body: req }),
   water: (id) => request(`/api/trees/${id}/water`, { method: 'POST' }),
+  dev: (action) => request('/api/dev', { method: 'POST', body: action }),
 };

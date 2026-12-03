@@ -36,3 +36,12 @@
 .rowInfo > span { font-size: 13px; color: var(--text-muted); }
 .rowWater { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .rowStreak { display: flex; align-items: center; gap: 2px; font-weight: 900; font-size: 16px; }
+.settings { border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.setting { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left; min-height: 56px; }
+.setting + .setting { border-top: 1px solid var(--surface-2); }
+button.setting:active { background: var(--surface-2); }
+.settingIcon { width: 34px; height: 34px; border-radius: 11px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.settingText { flex: 1; font-size: 16px; font-weight: 800; }
+.settingValue { color: var(--text-muted); font-size: 14px; }
+.tag { padding: 2px 8px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 900; }
+.chevron { color: var(--text-muted); font-size: 22px; font-weight: 800; }

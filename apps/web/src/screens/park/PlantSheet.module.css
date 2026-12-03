@@ -30,3 +30,10 @@
 .dice { width: 54px; height: 54px; border-radius: 18px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
 .hint { margin: 6px 6px 14px; font-size: 13px; color: var(--text-muted); text-align: right; min-height: 18px; }
 .hint[data-error='true'] { color: var(--danger); text-align: left; }
+.price {
+  position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 3px;
+  padding: 3px 9px 3px 5px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow);
+  font-size: 13px; font-weight: 900;
+}
+.price[data-free='true'] { padding: 4px 10px; color: var(--primary); }
+.price[data-short='true'] { color: var(--danger); }

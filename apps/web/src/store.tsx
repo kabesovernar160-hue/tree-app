@@ -3,7 +3,7 @@
  * так полив на экране дерева сразу отражается в парке и в шапке.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { MeDto, ParkDto, PlantRequest, TreeDto, WaterResultDto } from '@tree/shared';
+import type { DevAction, MeDto, ParkDto, PlantRequest, TreeDto, WaterResultDto } from '@tree/shared';
 import { api, ApiRequestError } from './api';
 
 interface Store {
@@ -16,6 +16,8 @@ interface Store {
   plant: (req: PlantRequest) => Promise<TreeDto>;
   water: (id: number) => Promise<WaterResultDto>;
   reloadTree: (id: number) => Promise<void>;
+  /** Панель разработчика: выполнить действие и перечитать всё */
+  dev: (action: DevAction) => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -59,7 +61,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Вернулись в приложение — обновим воду/таймеры
     const onVisible = () => document.visibilityState === 'visible' && refresh();
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // Деревья приносят монеты сами — раз в 30 с подтягиваем баланс и состояние парка
+    const id = setInterval(() => document.visibilityState === 'visible' && refresh(), 30_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(id);
+    };
   }, [refresh]);
 
   const value = useMemo<Store>(() => ({
@@ -83,6 +90,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     reloadTree: async (id) => {
       upsertTree(await api.tree(id));
+    },
+    dev: async (action) => {
+      await api.dev(action);
+      await refresh();
     },
   }), [park, me, error, skew, refresh, upsertTree, refreshMe]);
 
