@@ -64,6 +64,8 @@ writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({
   launcherType: 'Nodejs',
   shouldAddHelpers: false,
   maxDuration: 30,
+  // рядом с базой Neon (eu-central-1), иначе каждый запрос к БД — через океан
+  regions: ['fra1'],
 }, null, 2));
 
 // 3. Маршруты и крон

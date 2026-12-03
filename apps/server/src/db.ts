@@ -21,3 +21,9 @@ function databaseUrl(): string | undefined {
 /** Переиспользуем клиент между вызовами функции в одном инстансе */
 const g = globalThis as unknown as { __prisma?: PrismaClient };
 export const prisma = g.__prisma ?? (g.__prisma = new PrismaClient({ datasourceUrl: databaseUrl() }));
+
+/**
+ * Параметры интерактивных транзакций. На Vercel пул — одно соединение на инстанс, параллельные
+ * запросы ждут его по очереди; дефолтных 2 с ожидания (maxWait) на холодном старте не хватает.
+ */
+export const TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 } as const;

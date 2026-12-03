@@ -14,7 +14,7 @@ import {
   type WaterResultDto,
 } from '@tree/shared';
 import { gameConfig } from '../config';
-import { prisma } from '../db';
+import { prisma, TX_OPTIONS } from '../db';
 import { creditCoins, settleIncome } from '../economy';
 import { HttpError } from '../errors';
 
@@ -93,7 +93,7 @@ export async function plantTree(userId: number, req: PlantRequest): Promise<Tree
       const tree = await tx.tree.create({ data: { userId, species: req.species, name: req.name, slotIndex: req.slotIndex } });
       if (price > 0) await creditCoins(userId, -price, 'seed_purchase', tree.id, tx);
       return tree;
-    });
+    }, TX_OPTIONS);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
       throw new HttpError(409, 'slot_taken', 'Участок уже занят');
