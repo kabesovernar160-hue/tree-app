@@ -51,6 +51,8 @@ function seed(species: SpeciesId, name: string, slotIndex: number, points: numbe
 seed('oak', 'Дубок', 0, 31, 2, 12);
 seed('sakura', 'Айя', 1, 8, 60, 3); // хочет пить
 seed('apple', 'Антоновка', 3, 2, 0.001, 1); // только что полита — идёт таймер
+seed('oak', 'Жёлудь', 2, 17, 5, 6); // второй дуб — видно, что деревья одного вида разные
+seed('spruce', 'Ёлка', 4, 23, 10, 8);
 
 function settle(at: Date) {
   for (const t of trees) {

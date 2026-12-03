@@ -9,16 +9,20 @@
  * Анимации (Framer Motion): покачивание на ветру, дрожь листьев при поливе (watering),
  * «вырастание» при смене стадии + искры, поникание и выцветание при жажде (water < 50).
  * Уважает prefers-reduced-motion.
+ *
+ * Стадии 0..MAX_STAGE (8 штук, см. STAGE_NAMES). seed (обычно tree.id) делает дерево уникальным:
+ * пропорции, наклон, оттенок, раскладка кроны, цвет яблок. Без seed рисуется эталон вида.
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import type { SpeciesId } from '@tree/shared';
+import { MAX_STAGE, type SpeciesId } from '@tree/shared';
 import { paletteFor } from './palette';
-import { ArtDefs, fullTree, Seed, Sprout, STAGE_SCALE } from './species';
+import { ArtDefs, buildTree, FIRST_TREE_STAGE, Germ, Seed, Sprout } from './species';
+import { traitsFor } from './traits';
 
 export interface TreeArtProps {
   species: SpeciesId;
-  /** 0..4 */
+  /** 0..MAX_STAGE */
   stage: number;
   /** 0..100; ниже 50 дерево никнет и тускнеет. По умолчанию 100 */
   water?: number;
@@ -28,18 +32,34 @@ export interface TreeArtProps {
   size?: number;
   /** Сдвиг фазы покачивания, чтобы деревья в парке качались не синхронно (например, slotIndex) */
   swayPhase?: number;
+  /** Индивидуальность дерева (обычно tree.id). Без него — эталонный рисунок вида */
+  seed?: number;
   className?: string;
 }
 
 const THIRSTY_BELOW = 50;
-/** Примерная высота центра кроны над основанием для каждой стадии (для искр) */
-const SPARKLE_Y = [226, 196, 190, 160, 120];
+/** Центр и верхушка рисунка для ранних стадий (семечко, проросток, росток) */
+const EARLY_CENTER_Y = [226, 214, 196];
+const EARLY_TOP_Y = [204, 180, 172];
 
-export function TreeArt({ species, stage: rawStage, water = 100, watering = false, size, swayPhase = 0, className }: TreeArtProps) {
-  const stage = Math.max(0, Math.min(4, Math.round(rawStage)));
+const clampStage = (s: number) => Math.max(0, Math.min(MAX_STAGE, Math.round(s)));
+
+/**
+ * Высота рисунка над основанием, доля от высоты viewBox (0..1) — например, чтобы повесить
+ * над кроной индикатор. Учитывает индивидуальные пропорции дерева (seed).
+ */
+export function treeTopFraction(species: SpeciesId, stage: number, seed?: number): number {
+  const st = clampStage(stage);
+  const top = st < FIRST_TREE_STAGE ? EARLY_TOP_Y[st] : buildTree(species, paletteFor(species, 0), st, traitsFor(species, seed)).top;
+  return (240 - top) / 240;
+}
+
+export function TreeArt({ species, stage: rawStage, water = 100, watering = false, size, swayPhase = 0, seed, className }: TreeArtProps) {
+  const stage = clampStage(rawStage);
   const reduce = useReducedMotion() ?? false;
   const dryness = water >= THIRSTY_BELOW ? 0 : (THIRSTY_BELOW - water) / THIRSTY_BELOW;
-  const pal = paletteFor(species, dryness);
+  const traits = traitsFor(species, seed);
+  const pal = paletteFor(species, dryness, traits.tint);
 
   // Искры — только при росте во время жизни компонента, не при первом рендере
   const prevStage = useRef(stage);
@@ -49,19 +69,22 @@ export function TreeArt({ species, stage: rawStage, water = 100, watering = fals
     prevStage.current = stage;
   }, [stage]);
 
-  const swayAmp = stage === 0 ? 0 : (1.4 - dryness * 0.8) * (stage >= 3 ? 1 : 1.4);
+  const swayAmp = stage === 0 ? 0 : (1.4 - dryness * 0.8) * (stage >= FIRST_TREE_STAGE + 1 ? 1 : 1.4);
   const swayDuration = 3.6 + (swayPhase % 3) * 0.35;
 
   let body: React.ReactNode;
+  let sparkleY = EARLY_CENTER_Y[Math.min(stage, EARLY_CENTER_Y.length - 1)];
   if (stage === 0) {
     body = <Seed species={species} />;
   } else if (stage === 1) {
+    body = <Germ species={species} droop={dryness} />;
+  } else if (stage === 2) {
     body = <Sprout species={species} pal={pal} droop={dryness} />;
   } else {
-    const k = STAGE_SCALE[stage];
-    const parts = fullTree(species, pal, stage);
+    const parts = buildTree(species, pal, stage, traits);
+    sparkleY = parts.crownCenter[1];
     body = (
-      <g transform={`translate(100 240) scale(${k}) translate(-100 -240)`}>
+      <g>
         {parts.trunk}
         {/* поникание при жажде */}
         <motion.g
@@ -83,7 +106,7 @@ export function TreeArt({ species, stage: rawStage, water = 100, watering = fals
             {parts.crown}
           </motion.g>
         </motion.g>
-        {species === 'sakura' && stage === 4 && !reduce && <FallingPetals />}
+        {species === 'sakura' && stage >= MAX_STAGE - 1 && !reduce && <FallingPetals y0={parts.crownCenter[1]} />}
       </g>
     );
   }
@@ -117,7 +140,7 @@ export function TreeArt({ species, stage: rawStage, water = 100, watering = fals
           </motion.g>
         </AnimatePresence>
       </motion.g>
-      {burst > 0 && !reduce && <Sparkles key={burst} cy={SPARKLE_Y[stage]} />}
+      {burst > 0 && !reduce && <Sparkles key={burst} cy={sparkleY} />}
     </svg>
   );
 }
@@ -143,7 +166,7 @@ function Sparkles({ cy }: { cy: number }) {
   );
 }
 
-function FallingPetals() {
+function FallingPetals({ y0 }: { y0: number }) {
   const petals = [
     { x: 60, delay: 0, drift: 18 },
     { x: 112, delay: 1.6, drift: -14 },
@@ -158,8 +181,8 @@ function FallingPetals() {
           rx="3.5"
           ry="2.2"
           fill="#F9C2D5"
-          initial={{ x: p.x, y: 120, opacity: 0, rotate: 0 }}
-          animate={{ x: [p.x, p.x + p.drift, p.x - p.drift / 2], y: [120, 180, 236], opacity: [0, 1, 0], rotate: [0, 120, 240] }}
+          initial={{ x: p.x, y: y0, opacity: 0, rotate: 0 }}
+          animate={{ x: [p.x, p.x + p.drift, p.x - p.drift / 2], y: [y0, (y0 + 236) / 2, 236], opacity: [0, 1, 0], rotate: [0, 120, 240] }}
           transition={{ duration: 5, repeat: Infinity, delay: p.delay, ease: 'linear', repeatDelay: 1.5 }}
         />
       ))}
