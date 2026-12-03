@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useState } from 'react';
 import { ParkScreen } from './screens/park/ParkScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import { ShopScreen } from './screens/ShopScreen';
 import { TreeScreen } from './screens/tree/TreeScreen';
 import { Header } from './shell/Header';
 import { TAB_TITLES, type NavState, type Tab } from './shell/nav';
@@ -8,10 +10,6 @@ import css from './shell/Shell.module.css';
 import { TabBar } from './shell/TabBar';
 import { useStore } from './store';
 import { Button } from './ui/Button';
-
-function Soon({ title }: { title: string }) {
-  return <div style={{ padding: '120px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>{title} — скоро</div>;
-}
 
 const ORDER: Tab[] = ['park', 'shop', 'profile'];
 
@@ -50,8 +48,8 @@ export function App() {
           transition={{ duration: 0.28, ease: [0.3, 0.7, 0.3, 1] }}
         >
           {nav.tab === 'park' && <ParkScreen onOpenTree={openTree} />}
-          {nav.tab === 'shop' && <Soon title="Магазин" />}
-          {nav.tab === 'profile' && <Soon title="Профиль" />}
+          {nav.tab === 'shop' && <ShopScreen />}
+          {nav.tab === 'profile' && <ProfileScreen onOpenTree={openTree} />}
         </motion.div>
       </AnimatePresence>
 
