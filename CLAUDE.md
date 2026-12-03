@@ -56,6 +56,7 @@ VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке 
 - **Часть A** (бэкенд/бот/монеты/рисунки): `packages/shared`, `apps/server`, `apps/bot`, `apps/web/src/art/`, `apps/web/src/api/`.
 - **Часть B** (оболочка/экраны/дизайн): остальное в `apps/web/` — см. `HANDOFF-2.md`.
 - Контракт: `packages/shared/src/api.ts` (DTO), `species.ts`, props `TreeArt`. Меняется только по договорённости обеих сторон.
+- Виды: обычные (`REGULAR_SPECIES_IDS`, за монеты) и редкие (`PREMIUM_SPECIES_IDS`: клён, глициния, лунное). Редкие приносят больше (`speciesIncome` в `config.ts`, множитель применяется в `economy.ts`) и стоят кристаллы (`premiumSeedPrices`). Премиум-валюта — заглушка (`premium.ts`): сажать редкие можно только при `DEV_TOOLS=true` и бесплатно, иначе `403 premium_locked`. Новый вид = id в `species.ts` + цена/множитель в `config.ts` + палитра в `art/palette.ts` + семечко и генератор в `art/species.tsx`.
 - Стадий 8 (`STAGE_NAMES`, `MAX_STAGE` в `config.ts`). Не хардкодить число стадий в компонентах: брать `MAX_STAGE`, высоту кроны — `treeTopFraction()`.
 - Везде, где рисуется конкретное дерево, передавать `<TreeArt seed={tree.id}>`, иначе оно потеряет свою внешность. Без `seed` рисуется эталон вида (превью в шторке).
 - Мок (`apps/web/src/api/mock.ts`) обязан вести себя как сервер: при изменении API обновлять оба.

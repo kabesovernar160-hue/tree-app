@@ -84,3 +84,7 @@
   box-shadow: 0 0 0 2px var(--bg);
 }
 .feedCount[data-empty='true'] { background: var(--text-muted); }
+
+/* редкий вид: кристалл и множитель дохода */
+.chip[data-premium='true'] { display: inline-flex; align-items: center; gap: 4px; background: var(--gem-soft); color: var(--gem-dark); }
+[data-theme='dark'] .chip[data-premium='true'] { color: var(--gem); }

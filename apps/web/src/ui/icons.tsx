@@ -59,6 +59,17 @@ export const CoinIcon = (p: P) => (
   </svg>
 );
 
+/** Кристалл — премиум-валюта */
+export const GemIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 4.5h10l4 5.2-9 10.8L3 9.7Z" fill="var(--gem-dark)" />
+    <path d="M7 4.5h10l4 5.2H3Z" fill="var(--gem)" />
+    <path d="M3 9.7h18L12 20.5Z" fill="var(--gem)" opacity="0.8" />
+    <path d="M8.5 9.7 12 4.5l3.5 5.2L12 20.5Z" fill="#fff" opacity="0.28" />
+    <path d="M6.5 7.2 8 5.3" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" opacity="0.9" />
+  </svg>
+);
+
 export const SproutIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 21v-8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />

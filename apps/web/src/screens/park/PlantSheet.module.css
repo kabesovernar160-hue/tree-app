@@ -37,3 +37,23 @@
 }
 .price[data-free='true'] { padding: 4px 10px; color: var(--primary); }
 .price[data-short='true'] { color: var(--danger); }
+
+/* Редкие деревья */
+.premiumHead { display: flex; align-items: center; gap: 10px; margin: 18px 4px 10px; }
+.premiumHead b { display: block; font-size: 16px; font-weight: 900; color: var(--gem-dark); }
+.premiumHead span { display: block; font-size: 12.5px; color: var(--text-muted); }
+[data-theme='dark'] .premiumHead b { color: var(--gem); }
+.card[data-premium='true'] { background: linear-gradient(160deg, var(--gem-soft), var(--surface-2) 70%); }
+.card[data-premium='true'][data-on='true'] { border-color: var(--gem); }
+.card[data-premium='true'] .check { background: var(--gem); }
+.price[data-gem='true'] { color: var(--gem-dark); }
+[data-theme='dark'] .price[data-gem='true'] { color: var(--gem); }
+.income {
+  /* у нижнего края превью — чтобы не налезать на цену сверху */
+  position: absolute; top: 98px; right: 14px; padding: 3px 8px; border-radius: 999px;
+  background: var(--coin); color: #5a3d00; font-size: 12px; font-weight: 900; box-shadow: var(--shadow);
+}
+.hint[data-gem='true'] { color: var(--gem-dark); text-align: left; }
+.preview[data-species='maple'] { background: linear-gradient(180deg, #ffe1c2 0%, #fff3e4 70%, #9fd57e 70%, #8ccf6c 100%); }
+.preview[data-species='wisteria'] { background: linear-gradient(180deg, #eadcff 0%, #f7f0ff 70%, #9fd57e 70%, #8ccf6c 100%); }
+.preview[data-species='moon'] { background: linear-gradient(180deg, #1f2a5c 0%, #3a4790 70%, #5f8f62 70%, #4c7a50 100%); }

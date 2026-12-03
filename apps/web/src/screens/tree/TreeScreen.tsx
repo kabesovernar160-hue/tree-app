@@ -12,7 +12,7 @@ import { SoilPatch } from '../../scene/SoilPatch';
 import { errorText, useStore } from '../../store';
 import { haptic, inTelegram, showBackButton } from '../../telegram';
 import { Button } from '../../ui/Button';
-import { CalendarIcon, ChevronLeftIcon, CoinIcon, DropIcon, FertilizerIcon, FlameIcon, ShieldIcon, SproutIcon, TrophyIcon } from '../../ui/icons';
+import { CalendarIcon, ChevronLeftIcon, CoinIcon, DropIcon, FertilizerIcon, FlameIcon, GemIcon, ShieldIcon, SproutIcon, TrophyIcon } from '../../ui/icons';
 import { rewardPop, toast } from '../../ui/Toast';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Skeleton } from '../../ui/Skeleton';
@@ -132,6 +132,9 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
         <div className={css.titleRow}>
           <h1 className={css.name}>{tree.name}</h1>
           <span className={css.chip}>{sp.emoji} {sp.title}</span>
+          {sp.premium && (
+            <span className={css.chip} data-premium="true"><GemIcon size={16} /> ×{DEFAULT_CONFIG.speciesIncome[tree.species]} дохода</span>
+          )}
         </div>
         <div className={css.subtitle}>Стадия {tree.stage + 1} из {STAGE_NAMES.length} · {tree.stageName}</div>
 
