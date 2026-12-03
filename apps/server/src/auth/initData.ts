@@ -4,6 +4,7 @@ export interface TelegramUser {
   id: number;
   first_name?: string;
   username?: string;
+  photo_url?: string;
 }
 
 const MAX_AGE_SECONDS = 24 * 3600;
