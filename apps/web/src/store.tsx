@@ -3,7 +3,9 @@
  * так полив на экране дерева сразу отражается в парке и в шапке.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { DevAction, MeDto, ParkDto, PlantRequest, TreeDto, WaterResultDto } from '@tree/shared';
+import type {
+  DevAction, MeDto, ParkDto, PlantRequest, QuestId, RewardResultDto, ShopItemId, TreeDto, WaterResultDto,
+} from '@tree/shared';
 import { api, ApiRequestError } from './api';
 
 interface Store {
@@ -15,6 +17,10 @@ interface Store {
   refresh: () => Promise<void>;
   plant: (req: PlantRequest) => Promise<TreeDto>;
   water: (id: number) => Promise<WaterResultDto>;
+  fertilize: (id: number) => Promise<WaterResultDto>;
+  buy: (item: ShopItemId) => Promise<RewardResultDto>;
+  claimDaily: () => Promise<RewardResultDto>;
+  claimQuest: (id: QuestId) => Promise<RewardResultDto>;
   reloadTree: (id: number) => Promise<void>;
   /** Панель разработчика: выполнить действие и перечитать всё */
   dev: (action: DevAction) => Promise<void>;
@@ -87,6 +93,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (e instanceof ApiRequestError && e.status === 429) api.tree(id).then(upsertTree).catch(() => {});
         throw e;
       }
+    },
+    fertilize: async (id) => {
+      try {
+        const t = await api.fertilize(id);
+        upsertTree(t);
+        refreshMe();
+        return t;
+      } catch (e) {
+        if (e instanceof ApiRequestError && e.status === 429) api.tree(id).then(upsertTree).catch(() => {});
+        throw e;
+      }
+    },
+    buy: async (item) => {
+      const r = await api.buy(item);
+      setMe(r.me);
+      return r;
+    },
+    claimDaily: async () => {
+      const r = await api.claimDaily();
+      setMe(r.me);
+      return r;
+    },
+    claimQuest: async (id) => {
+      const r = await api.claimQuest(id);
+      setMe(r.me);
+      return r;
     },
     reloadTree: async (id) => {
       upsertTree(await api.tree(id));
