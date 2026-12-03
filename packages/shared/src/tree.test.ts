@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_CONFIG, MAX_STAGE, STAGE_NAMES } from './config';
 import { applyWatering, computeTreeState, CooldownError, stageFor, type TreeRecord } from './tree';
 
 const H = 3_600_000;
@@ -6,8 +7,15 @@ const t0 = new Date('2026-01-10T12:00:00Z');
 const fresh = (): TreeRecord => ({ growthPoints: 0, lastWateredAt: null, streak: 0, bestStreak: 0, lastStreakDate: null, createdAt: t0 });
 
 describe('stageFor', () => {
-  it('maps points to 5 stages', () => {
-    expect([0, 2, 3, 7, 14, 29, 30, 100].map((p) => stageFor(p))).toEqual([0, 0, 1, 2, 3, 3, 4, 4]);
+  it('maps points to 8 stages', () => {
+    expect([0, 1, 2, 3, 4, 7, 11, 16, 21, 22, 29, 30, 100].map((p) => stageFor(p))).toEqual([0, 0, 1, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7]);
+  });
+
+  it('has a name and an income rate for every stage, max stage still at 30 points', () => {
+    expect(DEFAULT_CONFIG.stageThresholds).toHaveLength(STAGE_NAMES.length);
+    expect(DEFAULT_CONFIG.incomePerHour).toHaveLength(STAGE_NAMES.length);
+    expect(DEFAULT_CONFIG.stageThresholds[MAX_STAGE]).toBe(30);
+    expect(stageFor(30)).toBe(MAX_STAGE);
   });
 });
 

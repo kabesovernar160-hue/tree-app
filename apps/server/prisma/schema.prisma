@@ -8,21 +8,53 @@ datasource db {
 }
 
 model User {
-  id         Int      @id @default(autoincrement())
-  telegramId BigInt   @unique
+  id         Int               @id @default(autoincrement())
+  telegramId BigInt            @unique
   firstName  String?
-  createdAt  DateTime @default(now())
-  tree       Tree?
+  photoUrl   String?
+  coins      Int               @default(0)
+  createdAt  DateTime          @default(now())
+  trees      Tree[]
+  coinTxs    CoinTransaction[]
 }
 
 model Tree {
   id             Int       @id @default(autoincrement())
-  userId         Int       @unique
+  userId         Int
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// oak | sakura | spruce | apple (packages/shared/src/species.ts)
+  species        String
+  name           String
+  slotIndex      Int
   growthPoints   Int       @default(0)
+  /// Кэш стадии на момент последнего изменения. Источник правды — расчёт в @tree/shared.
+  stage          Int       @default(0)
+  /// Кэш уровня воды на момент последнего полива. Актуальное значение считается по времени.
+  water          Int       @default(100)
   lastWateredAt  DateTime?
+  plantedAt      DateTime  @default(now())
   streak         Int       @default(0)
+  bestStreak     Int       @default(0)
   lastStreakDate String?
   lastReminderAt DateTime?
-  createdAt      DateTime  @default(now())
+  /// До какого момента доход дерева уже начислен
+  incomeAt       DateTime  @default(now())
+  /// Дробный остаток дохода (монеты начисляются целыми)
+  incomeCarry    Float     @default(0)
+
+  @@unique([userId, slotIndex])
+  @@index([lastWateredAt])
+}
+
+model CoinTransaction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  /// tree_income | seed_purchase | dev_grant (apps/server/src/economy)
+  reason    String
+  treeId    Int?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
