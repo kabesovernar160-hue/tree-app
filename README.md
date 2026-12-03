@@ -1,6 +1,6 @@
 # 🌳 Tree App — Telegram Mini App
 
-Дерево-тамагочи в Telegram: поливай дерево, и оно растёт (5 стадий). Если забросить, вянет.
+Парк-тамагочи в Telegram: сажай деревья (дуб, сакура, ель, яблоня) на участки, давай им имена и поливай. Каждое растёт через 5 стадий; если забросить — вянет, и бот напомнит.
 Стек: grammY · Fastify · Prisma + SQLite · React + Vite · TypeScript. Подробности для разработчиков в [CLAUDE.md](CLAUDE.md), планы в [ROADMAP.md](ROADMAP.md).
 
 ## Структура
@@ -38,6 +38,9 @@ npm run dev:server          # API на :3000
 npm run dev:web             # Mini App на :5173 (/api проксируется на :3000)
 npm run dev:bot             # бот (long polling) + напоминания
 ```
+
+Фронт без бэкенда: `VITE_MOCK=1 npm run dev:web` (мок-данные в памяти, кулдаун 30 с).
+Галерея рисунков деревьев: http://localhost:5173/src/art/gallery.html
 Каждый процесс запускается в отдельном терминале.
 
 Проверки: `npm test` (Vitest) и `npm run typecheck`.
@@ -67,12 +70,21 @@ Vite проксирует `/api` на бэкенд, поэтому достат�
 См. [DEPLOY.md](DEPLOY.md): Render, один Docker-сервис, бот через webhook.
 
 ## Как устроена игра
+- В парке `maxSlots` участков (по умолчанию 6, `packages/shared/src/config.ts`). На каждый можно посадить дерево одного из 4 видов.
+- Всё ниже — **для каждого дерева отдельно**.
 - Каждый полив даёт +1 очко роста. Стадии: 0 → семечко, 3 → росток, 7 → саженец, 14 → молодое дерево, 30 → большое дерево.
-- Здоровье держится на 100% в течение 24 ч после полива, затем линейно падает до 0 к 72 ч. Ниже 50% дерево вянет.
-- Streak — сколько дней подряд (по UTC) был хотя бы один полив.
-- Всё считается на сервере (`packages/shared/src/tree.ts`). Клиент получает готовое состояние и время следующего полива.
+- Вода 100% в течение 24 ч после полива, затем линейно падает до 0 к 72 ч. Ниже 50% дерево «хочет пить» и вянет.
+- Streak — дни подряд (UTC) с хотя бы одним поливом; хранится и лучший streak.
+- Монеты: баланс и история есть, формула заработка пока заглушка (`apps/server/src/economy`, см. ROADMAP).
+- Всё считается на сервере (`packages/shared/src/tree.ts`).
 
 ## API
-Все запросы отправляются с заголовком `Authorization: tma <Telegram.WebApp.initData>`.
-- `GET /api/tree` — состояние дерева. Пользователь и дерево создаются при первом запросе.
-- `POST /api/tree/water` — полить. Если ещё рано, отвечает `429 { error: "cooldown", nextWaterAt }`.
+Все запросы — с заголовком `Authorization: tma <Telegram.WebApp.initData>`. Типы — `packages/shared/src/api.ts`.
+
+| Метод | Ответ |
+|---|---|
+| `GET /api/me` | профиль: имя, аватар, монеты, число деревьев, лучший streak |
+| `GET /api/park` | `{ maxSlots, trees[], serverTime }` |
+| `POST /api/trees` `{species, name, slotIndex}` | новое дерево (400 `invalid`, 409 `slot_taken`) |
+| `GET /api/trees/:id` | дерево (404 `not_found`) |
+| `POST /api/trees/:id/water` | дерево + `stageUp` (429 `cooldown` + `nextWaterAt`) |
