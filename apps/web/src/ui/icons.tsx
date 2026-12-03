@@ -101,3 +101,50 @@ export const DiceIcon = (p: P) => (
     ))}
   </svg>
 );
+
+export const QuestIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="4" y="3" width="16" height="18.5" rx="4" fill="currentColor" />
+    <path d="M8 9l1.6 1.6L12.5 7.5M8 15l1.6 1.6 2.9-3.1" stroke="var(--icon-hi, rgba(255,255,255,.75))" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M14.5 9.5h2M14.5 15.5h2" stroke="var(--icon-hi, rgba(255,255,255,.75))" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
+export const GiftIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="9" width="17" height="12" rx="3" fill="#F06B5B" />
+    <rect x="2.5" y="7" width="19" height="5" rx="2.2" fill="#FF8A7A" />
+    <rect x="10.5" y="7" width="3" height="14" fill="#FFD166" />
+    <path d="M12 7C10.5 3.8 6.5 3.5 6.8 5.8 7 7.4 10 7 12 7Zm0 0c1.5-3.2 5.5-3.5 5.2-1.2C17 7.4 14 7 12 7Z" fill="#FFD166" stroke="#E0A21A" strokeWidth="1.2" />
+  </svg>
+);
+
+export const FertilizerIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 7.5h12l1 12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20L6 7.5Z" fill="#C98A56" />
+    <path d="M6.5 4h11l.5 3.5H6L6.5 4Z" fill="#A86B40" />
+    <path d="M12 18v-4.5" stroke="#3F8A3A" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M12 14c0-2.4-1.8-3.7-4.2-3.4 0 2.3 1.8 3.6 4.2 3.4Z" fill="#6DBB52" />
+    <path d="M12 13c0-2.1 1.6-3.4 4.2-3.4 0 2.2-1.6 3.6-4.2 3.4Z" fill="#94D46E" />
+  </svg>
+);
+
+export const ShieldIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 2.5 4.5 5.5v6c0 4.8 3.2 8.6 7.5 10 4.3-1.4 7.5-5.2 7.5-10v-6L12 2.5Z" fill="#6C8CFF" />
+    <path d="M12 2.5v19c4.3-1.4 7.5-5.2 7.5-10v-6L12 2.5Z" fill="#5672E0" />
+    <path d="M12 7.5c.5 1.8-1 2.7-1 4.3 0 .7.5 1.2 1 1.2-1.4-1.8 1.7-2.7 1.3-4.8 2 1.2 3.5 3.4 3.5 5.8a4.8 4.8 0 0 1-9.6 0c0-1.8 1.1-3.3 2.4-4.2.1 1.1.4 1.8 1.1 2.2-.1-2 .4-3.4 1.3-4.5Z" fill="#FFD166" />
+  </svg>
+);
+
+export const CheckIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const ChevronLeftIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M14.5 5 7.5 12l7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

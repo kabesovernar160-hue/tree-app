@@ -8,9 +8,10 @@
 }
 .header > * { pointer-events: auto; }
 .header[data-solid='true'] { background: linear-gradient(180deg, var(--bg) 72%, transparent); padding-bottom: 18px; }
+.headerLeft { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .titlePill {
   padding: 8px 16px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow);
-  font-size: 18px; font-weight: 800;
+  font-size: 18px; font-weight: 900; letter-spacing: -0.2px;
 }
 
 .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; }
@@ -29,6 +30,11 @@
 .tab[data-active='true'] { color: var(--primary); }
 .tabPill { position: absolute; inset: 0; border-radius: 20px; background: var(--primary-soft); }
 .tabIcon { position: relative; display: flex; }
-.tabLabel { position: relative; font-size: 12px; font-weight: 800; }
+.tabLabel { position: relative; font-size: 11.5px; font-weight: 800; }
+.badge {
+  position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--danger); color: #fff; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+}
 
 .overlayScreen { position: absolute; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; }

@@ -1,17 +1,18 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useState } from 'react';
+import { ParkHud } from './screens/park/ParkHud';
 import { ParkScreen } from './screens/park/ParkScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
-import { ShopScreen } from './screens/ShopScreen';
+import { QuestsScreen } from './screens/quests/QuestsScreen';
+import { ShopScreen } from './screens/shop/ShopScreen';
 import { TreeScreen } from './screens/tree/TreeScreen';
 import { Header } from './shell/Header';
-import { TAB_TITLES, type NavState, type Tab } from './shell/nav';
+import { TAB_ORDER, TAB_TITLES, type NavState, type Tab } from './shell/nav';
 import css from './shell/Shell.module.css';
 import { TabBar } from './shell/TabBar';
 import { useStore } from './store';
 import { Button } from './ui/Button';
-
-const ORDER: Tab[] = ['park', 'shop', 'profile'];
+import { ToastHost } from './ui/Toast';
 
 export function App() {
   const { me, error, refresh, park } = useStore();
@@ -20,10 +21,15 @@ export function App() {
 
   const openTree = useCallback((id: number) => setNav((n) => ({ ...n, treeId: id })), []);
   const closeTree = useCallback(() => setNav((n) => ({ ...n, treeId: null })), []);
-  const setTab = (tab: Tab) => {
-    setDir(ORDER.indexOf(tab) > ORDER.indexOf(nav.tab) ? 1 : -1);
-    setNav({ tab, treeId: null });
-  };
+  const setTab = useCallback((tab: Tab) => {
+    setNav((n) => {
+      setDir(TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(n.tab) ? 1 : -1);
+      return { tab, treeId: null };
+    });
+  }, []);
+
+  // Что можно забрать: подарок дня + выполненные, но не полученные задания
+  const claimable = me ? (me.daily.available ? 1 : 0) + me.quests.filter((q) => q.done && !q.claimed).length : 0;
 
   if (error && !park) {
     return (
@@ -48,13 +54,19 @@ export function App() {
           transition={{ duration: 0.28, ease: [0.3, 0.7, 0.3, 1] }}
         >
           {nav.tab === 'park' && <ParkScreen onOpenTree={openTree} />}
+          {nav.tab === 'quests' && <QuestsScreen />}
           {nav.tab === 'shop' && <ShopScreen />}
           {nav.tab === 'profile' && <ProfileScreen onOpenTree={openTree} />}
         </motion.div>
       </AnimatePresence>
 
-      <Header title={TAB_TITLES[nav.tab]} coins={me?.coins ?? null} solid={nav.tab !== 'park'} />
-      <TabBar active={nav.tab} onChange={setTab} />
+      <Header
+        title={TAB_TITLES[nav.tab]}
+        coins={me?.coins ?? null}
+        solid={nav.tab !== 'park'}
+        left={nav.tab === 'park' ? <ParkHud onGift={() => setTab('quests')} claimable={claimable} /> : undefined}
+      />
+      <TabBar active={nav.tab} onChange={setTab} badges={{ quests: claimable }} />
 
       <AnimatePresence>
         {nav.treeId !== null && (
@@ -70,6 +82,7 @@ export function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      <ToastHost />
     </div>
   );
 }

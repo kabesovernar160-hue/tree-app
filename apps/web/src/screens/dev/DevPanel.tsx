@@ -55,6 +55,12 @@ export function DevPanel({ open, onClose }: { open: boolean; onClose: () => void
         <Btn k="cm" action={{ action: 'coins', amount: -100 }} label="−100 монет">−100</Btn>
       </div>
 
+      <h3 className={css.h}>Предметы и день</h3>
+      <div className={css.row}>
+        <Btn k="items" tone="coin" action={{ action: 'items' }} label="+5 удобрений, +2 щита">🎒 +5 удобр. +2 щита</Btn>
+        <Btn k="newday" tone="water" action={{ action: 'newday' }} label="Новый день: подарок и задания доступны">🌅 Новый день</Btn>
+      </div>
+
       <h3 className={css.h}>Перемотать время</h3>
       <div className={css.note}>Как будто прошло N часов: падает вода, капают монеты, проходит кулдаун.</div>
       <div className={css.row}>
@@ -82,7 +88,7 @@ export function DevPanel({ open, onClose }: { open: boolean; onClose: () => void
 
       <h3 className={css.h}>Опасная зона</h3>
       <button className={css.btn} data-tone="danger" data-wide disabled={busy !== null} onClick={confirmReset}>
-        Сбросить парк и монеты (как новый игрок)
+        Сбросить всё (как новый игрок)
       </button>
 
       {log && <div className={css.log}>{log}</div>}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { SPECIES } from '@tree/shared';
 import { TreeArt } from '../art/TreeArt';
 import { useStore } from '../store';
-import { CoinIcon, DropIcon, FlameIcon, SproutIcon } from '../ui/icons';
+import { CoinIcon, DropIcon, FertilizerIcon, FlameIcon, GiftIcon, ShieldIcon, SproutIcon } from '../ui/icons';
 import { ProgressBar } from '../ui/ProgressBar';
 import { Skeleton } from '../ui/Skeleton';
 import { DevPanel } from './dev/DevPanel';
@@ -39,6 +39,13 @@ export function ProfileScreen({ onOpenTree }: { onOpenTree: (id: number) => void
         <StatCard icon={<span style={{ color: 'var(--primary)' }}><SproutIcon size={30} /></span>} value={me.treesPlanted} label="Посажено деревьев" tone="var(--primary-soft)" />
         <StatCard icon={<FlameIcon size={30} />} value={me.bestStreak} label="Лучший streak" tone="var(--accent-soft)" />
         <StatCard icon={<CoinIcon size={30} />} value={me.coins} label="Монеты" tone="rgba(255,200,61,.2)" />
+      </div>
+
+      <div className={css.inv}>
+        <div className={css.invItem}><FertilizerIcon size={28} /><b>{me.inventory.fertilizer}</b><span>удобрений</span></div>
+        <div className={css.invItem}><ShieldIcon size={26} /><b>{me.inventory.shield}</b><span>щитов</span></div>
+        <div className={css.invItem}><GiftIcon size={26} /><b>{me.daily.available ? Math.max(0, me.daily.streak - 1) : me.daily.streak}</b><span>серия подарков</span></div>
+        <div className={css.invItem}><span className={css.invEmoji}>🏡</span><b>{me.decor.length}</b><span>декора</span></div>
       </div>
 
       <h2 className={css.section}>Мои деревья</h2>
@@ -79,7 +86,7 @@ export function ProfileScreen({ onOpenTree }: { onOpenTree: (id: number) => void
         <div className={css.setting}>
           <span className={css.settingIcon}>🌳</span>
           <span className={css.settingText}>Версия</span>
-          <span className={css.settingValue}>0.2 · бета</span>
+          <span className={css.settingValue}>0.3 · бета</span>
         </div>
       </div>
       <DevPanel open={devOpen} onClose={() => setDevOpen(false)} />

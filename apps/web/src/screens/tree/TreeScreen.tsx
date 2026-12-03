@@ -12,7 +12,8 @@ import { SoilPatch } from '../../scene/SoilPatch';
 import { errorText, useStore } from '../../store';
 import { haptic, inTelegram, showBackButton } from '../../telegram';
 import { Button } from '../../ui/Button';
-import { CalendarIcon, CoinIcon, DropIcon, FlameIcon, SproutIcon, TrophyIcon } from '../../ui/icons';
+import { CalendarIcon, ChevronLeftIcon, CoinIcon, DropIcon, FertilizerIcon, FlameIcon, ShieldIcon, SproutIcon, TrophyIcon } from '../../ui/icons';
+import { rewardPop, toast } from '../../ui/Toast';
 import { ProgressBar } from '../../ui/ProgressBar';
 import { Skeleton } from '../../ui/Skeleton';
 import { Celebration } from './Celebration';
@@ -34,19 +35,14 @@ function pluralDays(n: number) {
 }
 
 export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () => void }) {
-  const { park, water, reloadTree, skew } = useStore();
+  const { park, me, water, fertilize, reloadTree, skew } = useStore();
   const tree = park?.trees.find((t) => t.id === treeId) ?? null;
   const tod = useTimeOfDay();
   const [watering, setWatering] = useState(false);
+  const [feeding, setFeeding] = useState(false);
   const [celebrate, setCelebrate] = useState<TreeDto | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => showBackButton(onClose), [onClose]);
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(id);
-  }, [toast]);
 
   const left = useCountdown(tree?.canWater ? null : tree?.nextWaterAt ?? null, skew, () => reloadTree(treeId).catch(() => {}));
 
@@ -60,14 +56,38 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
       // даём лейке доиграть
       await new Promise((r) => setTimeout(r, Math.max(0, 1500 - (Date.now() - started))));
       haptic.success();
+      if (res.shieldUsed) toast(`🛡 Щит спас серию: ${res.streak} ${pluralDays(res.streak)} подряд!`, 'success');
       if (res.stageUp) setTimeout(() => setCelebrate(res), 500);
     } catch (e) {
       haptic.error();
-      setToast(e instanceof ApiRequestError && e.status === 429 ? 'Дерево ещё не хочет пить' : errorText(e));
+      toast(e instanceof ApiRequestError && e.status === 429 ? 'Дерево ещё не хочет пить' : errorText(e), 'error');
     } finally {
       setWatering(false);
     }
   }, [tree, watering, water]);
+
+  const onFertilize = useCallback(async () => {
+    if (!tree || feeding || watering) return;
+    if (!me?.inventory.fertilizer) {
+      haptic.error();
+      toast('Нет удобрения — загляни в лавку 🛒', 'error');
+      return;
+    }
+    haptic.medium();
+    setFeeding(true);
+    try {
+      const res = await fertilize(tree.id);
+      await new Promise((r) => setTimeout(r, 900));
+      haptic.success();
+      if (res.stageUp) setTimeout(() => setCelebrate(res), 300);
+      else toast('🌱 +1 к росту', 'success');
+    } catch (e) {
+      haptic.error();
+      toast(errorText(e), 'error');
+    } finally {
+      setFeeding(false);
+    }
+  }, [tree, feeding, watering, me, fertilize]);
 
   if (!tree) {
     return (
@@ -95,15 +115,16 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
         <div className={css.heroHills}><Hills tod={tod} height={90} /></div>
         <div className={css.heroGround} style={{ background: `linear-gradient(180deg, ${pal.grass}, ${pal.grassDark})` }} />
         <div className={css.heroTree}>
-          <motion.div className={css.heroArt} animate={watering ? { y: [0, -4, 0] } : { y: 0 }} transition={{ duration: 0.6 }}>
-            <TreeArt species={tree.species} stage={tree.stage} water={tree.water} watering={watering} seed={tree.id} />
+          <motion.div className={css.heroArt} animate={watering || feeding ? { y: [0, -4, 0] } : { y: 0 }} transition={{ duration: 0.6 }}>
+            <TreeArt species={tree.species} stage={tree.stage} water={tree.water} watering={watering || feeding} seed={tree.id} />
           </motion.div>
+          <AnimatePresence>{feeding && <FeedSparkles />}</AnimatePresence>
           <div className={css.heroSoil}><SoilPatch /></div>
         </div>
         <AnimatePresence>{watering && <WateringCan />}</AnimatePresence>
         <div className={css.heroTint} style={{ background: pal.tint }} />
         {!inTelegram && (
-          <button className={css.back} onClick={onClose} aria-label="Назад">‹</button>
+          <button className={css.back} onClick={onClose} aria-label="Назад"><ChevronLeftIcon size={22} /></button>
         )}
       </div>
 
@@ -114,6 +135,24 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
         </div>
         <div className={css.subtitle}>Стадия {tree.stage + 1} из {STAGE_NAMES.length} · {tree.stageName}</div>
 
+        <div className={css.pills}>
+          <span className={css.pill} data-tone={tree.thirsty ? 'danger' : 'water'}><DropIcon size={18} level={tree.water / 100} /> {tree.water}%</span>
+          <span className={css.pill} data-tone="coin"><CoinIcon size={18} /> {tree.incomePerHour > 0 ? `+${tree.incomePerHour}/ч` : '0/ч'}</span>
+          <span className={css.pill} data-tone="fire"><FlameIcon size={18} /> {tree.streak}</span>
+        </div>
+
+        {tree.brokenStreak > 0 && (
+          <div className={css.shield} data-has={(me?.inventory.shield ?? 0) > 0}>
+            <ShieldIcon size={36} />
+            <div>
+              <b>Серия {tree.brokenStreak} {pluralDays(tree.brokenStreak)} сгорела</b>
+              <span>{(me?.inventory.shield ?? 0) > 0
+                ? `Щит спасёт её при следующем поливе (щитов: ${me!.inventory.shield})`
+                : 'Щит серии из лавки мог бы её спасти. Купи и полей!'}</span>
+            </div>
+          </div>
+        )}
+
         <div className={css.card}>
           <div className={css.cardHead}>
             <span className={css.cardIcon} style={{ color: 'var(--primary)', background: 'var(--primary-soft)' }}><SproutIcon size={22} /></span>
@@ -122,7 +161,7 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
           </div>
           <ProgressBar value={growth} />
           <div className={css.cardNote}>
-            {maxStage ? 'Дерево выросло полностью 🎉' : `До стадии «${STAGE_NAMES[tree.stage + 1]}» — ещё ${pluralWaterings(toNext)}`}
+            {maxStage ? 'Дерево выросло полностью 🎉' : `До стадии «${STAGE_NAMES[tree.stage + 1]}» — ещё ${pluralWaterings(toNext)}. Удобрение даёт +1`}
           </div>
         </div>
 
@@ -162,23 +201,39 @@ export function TreeScreen({ treeId, onClose }: { treeId: number; onClose: () =>
       </div>
 
       <div className={css.actions}>
-        <Button variant="water" size="l" block disabled={!tree.canWater || watering} onClick={onWater}>
-          {watering ? 'Поливаем…' : tree.canWater ? <><DropIcon size={24} style={{ color: '#fff' }} /> Полить</> : <>⏳ Полить через {formatCountdown(left)}</>}
-        </Button>
+        <div className={css.actionRow}>
+          <Button variant="water" size="l" block disabled={!tree.canWater || watering} onClick={onWater}>
+            {watering ? 'Поливаем…' : tree.canWater ? <><DropIcon size={24} style={{ color: '#fff' }} /> Полить</> : <>⏳ {formatCountdown(left)}</>}
+          </Button>
+          <motion.button className={css.feed} onClick={onFertilize} disabled={feeding || !tree.canFertilize}
+            whileTap={{ scale: 0.92 }} aria-label="Удобрить">
+            <FertilizerIcon size={34} />
+            <b className={css.feedCount} data-empty={!me?.inventory.fertilizer}>{me?.inventory.fertilizer ?? 0}</b>
+          </motion.button>
+        </div>
         {!tree.canWater && !watering && (
-          <div className={css.actionHint}>Поливать можно раз в {DEFAULT_CONFIG.waterCooldownHours} ч — время берётся с сервера</div>
+          <div className={css.actionHint}>
+            Поливать можно раз в {DEFAULT_CONFIG.waterCooldownHours} ч{!tree.canFertilize ? ' · удобрять — раз в сутки' : ''}
+          </div>
         )}
       </div>
-
-      <AnimatePresence>
-        {toast && (
-          <motion.div className={css.toast} initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -30, opacity: 0 }}>
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
       <Celebration tree={celebrate} onClose={() => setCelebrate(null)} />
     </div>
+  );
+}
+
+/** Зелёные искорки от удобрения */
+function FeedSparkles() {
+  return (
+    <motion.div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} exit={{ opacity: 0 }}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <motion.div key={i}
+          style={{ position: 'absolute', left: `${20 + ((i * 37) % 60)}%`, bottom: 20, width: 10, height: 10, borderRadius: '50% 0', background: i % 2 ? '#94D46E' : '#FFD166', rotate: 45 }}
+          initial={{ y: 0, opacity: 0, scale: 0.4 }}
+          animate={{ y: -120 - (i % 3) * 40, opacity: [0, 1, 0], scale: [0.4, 1.1, 0.6] }}
+          transition={{ duration: 1.1, delay: i * 0.06, ease: 'easeOut' }} />
+      ))}
+    </motion.div>
   );
 }
 

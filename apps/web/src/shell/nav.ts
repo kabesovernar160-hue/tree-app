@@ -1,4 +1,4 @@
-export type Tab = 'park' | 'shop' | 'profile';
+export type Tab = 'park' | 'quests' | 'shop' | 'profile';
 
 export interface NavState {
   tab: Tab;
@@ -6,4 +6,6 @@ export interface NavState {
   treeId: number | null;
 }
 
-export const TAB_TITLES: Record<Tab, string> = { park: 'Мой парк', shop: 'Магазин', profile: 'Профиль' };
+export const TAB_ORDER: Tab[] = ['park', 'quests', 'shop', 'profile'];
+
+export const TAB_TITLES: Record<Tab, string> = { park: 'Мой сад', quests: 'Задания', shop: 'Лавка', profile: 'Профиль' };
