@@ -16,6 +16,10 @@
   --water-soft: #e2f2ff;
   --coin: #ffc83d;
   --coin-dark: #e0a21a;
+  /* премиум-валюта (кристаллы) и редкие деревья */
+  --gem: #8b6cf0;
+  --gem-dark: #6446d0;
+  --gem-soft: #efe9ff;
   --danger: #f06b5b;
   --danger-soft: #ffe5e1;
   --grass: #8ed16f;
@@ -46,6 +50,9 @@
   --water-soft: #253a50;
   --coin: #ffd466;
   --coin-dark: #e0b040;
+  --gem: #a58bff;
+  --gem-dark: #7d62e6;
+  --gem-soft: #332c4d;
   --danger: #ff8577;
   --danger-soft: #4a2d2d;
   --grass: #4e7f44;

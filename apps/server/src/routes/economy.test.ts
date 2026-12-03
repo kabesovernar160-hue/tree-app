@@ -63,6 +63,22 @@ describe('trees earn coins by themselves', () => {
   });
 });
 
+describe('premium species in beta (DEV_TOOLS)', () => {
+  it('can be planted for free and earns 3× more', async () => {
+    const park = (await call('GET', '/api/park')).json<ParkDto>();
+    expect(park.premiumAvailable).toBe(true);
+    const slot = [0, 1, 2, 3, 4, 5].find((i) => !park.trees.some((t) => t.slotIndex === i))!;
+    const before = (await me()).coins;
+    const res = await call('POST', '/api/trees', { species: 'moon', name: 'Луна', slotIndex: slot });
+    expect(res.statusCode).toBe(201);
+    expect((await me()).coins).toBe(before); // бесплатно, монеты не тратятся
+    const moon = res.json<TreeDto>();
+    for (let i = 0; i < MAX_STAGE; i++) await dev({ action: 'grow', treeId: moon.id });
+    const watered = (await call('POST', `/api/trees/${moon.id}/water`)).json<TreeDto>();
+    expect(watered.incomePerHour).toBe(18); // 6/ч последней стадии × 3
+  });
+});
+
 describe('dev panel', () => {
   it('skips time, resets cooldown, makes thirsty, resets park', async () => {
     const park = (await call('GET', '/api/park')).json<ParkDto>();

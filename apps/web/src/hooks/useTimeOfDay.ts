@@ -2,10 +2,18 @@ import { useEffect, useState } from 'react';
 
 export type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
 
-/** Для проверки: ?hour=22 в адресе подменяет час */
+/** Час-представитель каждой части суток — для #night и т. п. */
+const HASH_HOUR: Record<string, number> = { morning: 8, day: 13, evening: 19, night: 23 };
+
+/**
+ * Для проверки: ?hour=22 в адресе подменяет час. Там, где query-строка не доходит
+ * (например, страница-превью в рамке), то же самое через хеш: #morning, #day, #evening, #night.
+ */
 const forcedHour = (() => {
-  const h = Number(new URLSearchParams(location.search).get('hour'));
-  return Number.isFinite(h) && new URLSearchParams(location.search).has('hour') ? h : null;
+  const q = new URLSearchParams(location.search);
+  const h = Number(q.get('hour'));
+  if (q.has('hour') && Number.isFinite(h)) return h;
+  return HASH_HOUR[location.hash.slice(1)] ?? null;
 })();
 
 export function timeOfDay(hour: number): TimeOfDay {

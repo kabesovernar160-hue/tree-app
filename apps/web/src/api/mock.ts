@@ -24,17 +24,24 @@ import {
   incomeBetween,
   incomePerHourNow,
   isSpeciesId,
+  isPremiumSpecies,
+  PREMIUM_SPECIES_IDS,
+  premiumSeedPrice,
+  REGULAR_SPECIES_IDS,
   seedPrice,
-  SPECIES_IDS,
   STAGE_NAMES,
   utcDay,
   type ApiErrorCode,
   type GameConfig,
+  type ParkDto,
   type SpeciesId,
   type TreeDto,
   type TreeRecord,
 } from '@tree/shared';
 import { ApiRequestError, type Api } from './client';
+
+/** Мок ведёт себя как сервер в бете (DEV_TOOLS): редкие виды можно сажать. ?premium=locked — как в проде */
+const premiumAvailable = new URLSearchParams(location.search).get('premium') !== 'locked';
 
 const cfg: GameConfig = { ...DEFAULT_CONFIG, waterCooldownHours: 30 / 3600 };
 const H = 3_600_000;
@@ -131,7 +138,9 @@ export const mockApi: Api = {
     return {
       maxSlots: cfg.maxSlots,
       trees: trees.map((t) => toDto(t, at)),
-      seedPrices: Object.fromEntries(SPECIES_IDS.map((id) => [id, seedPrice(id, trees.length, cfg)])) as Record<SpeciesId, number>,
+      seedPrices: Object.fromEntries(REGULAR_SPECIES_IDS.map((id) => [id, seedPrice(id, trees.length, cfg)])) as ParkDto['seedPrices'],
+      premiumSeedPrices: Object.fromEntries(PREMIUM_SPECIES_IDS.map((id) => [id, premiumSeedPrice(id, cfg)])) as ParkDto['premiumSeedPrices'],
+      premiumAvailable,
       serverTime: at.toISOString(),
     };
   }),
@@ -141,7 +150,11 @@ export const mockApi: Api = {
     if (!isSpeciesId(req.species) || name.length < cfg.nameMinLength || name.length > cfg.nameMaxLength
       || !Number.isInteger(req.slotIndex) || req.slotIndex < 0 || req.slotIndex >= cfg.maxSlots) fail(400, 'invalid');
     if (trees.some((t) => t.slotIndex === req.slotIndex)) fail(409, 'slot_taken', { message: 'Участок уже занят' });
-    const price = seedPrice(req.species, trees.length, cfg);
+    // редкие виды: как на сервере — в бете (мок всегда «бета») бесплатно, иначе 403
+    if (isPremiumSpecies(req.species) && !premiumAvailable) {
+      fail(403, 'premium_locked', { message: 'Редкие деревья скоро можно будет посадить за кристаллы 💎' });
+    }
+    const price = isPremiumSpecies(req.species) ? 0 : seedPrice(req.species, trees.length, cfg);
     if (coins < price) fail(402, 'not_enough_coins', { message: `Не хватает ${price - coins} монет` });
     coins -= price;
     const t: MockTree = {

@@ -1,17 +1,32 @@
 /**
- * Экономика — ЕДИНСТВЕННОЕ место с формулами монет (цены семян, доход деревьев).
+ * Экономика — ЕДИНСТВЕННОЕ место с формулами монет (цены семян, доход деревьев с множителем вида).
  * Чистые функции: их используют сервер (apps/server/src/economy) и мок фронта.
  */
 import { DEFAULT_CONFIG, type GameConfig } from './config';
-import type { SpeciesId } from './species';
+import { isSpeciesId, type PremiumSpeciesId, type RegularSpeciesId } from './species';
 import { healthAt, stageFor, utcDay, type TreeRecord } from './tree';
 
 const HOUR = 3_600_000;
 
-/** Сколько стоит посадить вид, если в парке уже `treesCount` деревьев */
-export function seedPrice(species: SpeciesId, treesCount: number, cfg: GameConfig = DEFAULT_CONFIG): number {
+/** Сколько монет стоит посадить обычный вид, если в парке уже `treesCount` деревьев */
+export function seedPrice(species: RegularSpeciesId, treesCount: number, cfg: GameConfig = DEFAULT_CONFIG): number {
   if (cfg.firstTreeFree && treesCount === 0) return 0;
   return cfg.seedPrices[species];
+}
+
+/** Цена редкого вида в кристаллах (первое дерево бесплатно только среди обычных) */
+export function premiumSeedPrice(species: PremiumSpeciesId, cfg: GameConfig = DEFAULT_CONFIG): number {
+  return cfg.premiumSeedPrices[species];
+}
+
+/** Во сколько раз вид приносит больше базового дохода стадии */
+export function incomeMultiplier(species: string | undefined, cfg: GameConfig = DEFAULT_CONFIG): number {
+  return isSpeciesId(species) ? cfg.speciesIncome[species] : 1;
+}
+
+/** Базовый доход стадии × множитель вида, монет в час */
+function rateFor(tree: TreeRecord, cfg: GameConfig): number {
+  return (cfg.incomePerHour[stageFor(tree.growthPoints, cfg)] ?? 0) * incomeMultiplier(tree.species, cfg);
 }
 
 /** Сколько часов после полива дерево ещё не «хочет пить» (здоровье ≥ порога) — в это время оно приносит монеты */
@@ -23,7 +38,7 @@ export function earningWindowHours(cfg: GameConfig = DEFAULT_CONFIG): number {
 /** Текущий доход дерева, монет в час (0, если хочет пить) */
 export function incomePerHourNow(tree: TreeRecord, now: Date, cfg: GameConfig = DEFAULT_CONFIG): number {
   if (healthAt(tree, now, cfg) < cfg.wiltingThreshold) return 0;
-  return cfg.incomePerHour[stageFor(tree.growthPoints, cfg)] ?? 0;
+  return rateFor(tree, cfg);
 }
 
 /**
@@ -36,7 +51,7 @@ export function incomeBetween(tree: TreeRecord, from: Date, to: Date, cfg: GameC
   const start = Math.max(from.getTime(), base);
   const stop = Math.min(to.getTime(), end);
   if (stop <= start) return 0;
-  const rate = cfg.incomePerHour[stageFor(tree.growthPoints, cfg)] ?? 0;
+  const rate = rateFor(tree, cfg);
   return (rate * (stop - start)) / HOUR;
 }
 

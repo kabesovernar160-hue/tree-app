@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { MAX_STAGE, type SpeciesId } from '@tree/shared';
 import { paletteFor } from './palette';
-import { ArtDefs, buildTree, FIRST_TREE_STAGE, Germ, Seed, Sprout } from './species';
+import { ArtDefs, buildTree, FIRST_TREE_STAGE, Germ, MAPLE_LEAF, Seed, Sprout } from './species';
 import { traitsFor } from './traits';
 
 export interface TreeArtProps {
@@ -107,6 +107,9 @@ export function TreeArt({ species, stage: rawStage, water = 100, watering = fals
           </motion.g>
         </motion.g>
         {species === 'sakura' && stage >= MAX_STAGE - 1 && !reduce && <FallingPetals y0={parts.crownCenter[1]} />}
+        {species === 'maple' && stage >= MAX_STAGE - 2 && !reduce && (
+          <FallingPetals y0={parts.crownCenter[1]} leaf colors={[pal.accent ?? pal.light, pal.main, pal.light]} />
+        )}
       </g>
     );
   }
@@ -166,7 +169,8 @@ function Sparkles({ cy }: { cy: number }) {
   );
 }
 
-function FallingPetals({ y0 }: { y0: number }) {
+/** Падающие лепестки сакуры или (leaf) кленовые листья */
+function FallingPetals({ y0, leaf = false, colors = ['#F9C2D5'] }: { y0: number; leaf?: boolean; colors?: string[] }) {
   const petals = [
     { x: 60, delay: 0, drift: 18 },
     { x: 112, delay: 1.6, drift: -14 },
@@ -175,17 +179,17 @@ function FallingPetals({ y0 }: { y0: number }) {
   ];
   return (
     <g pointerEvents="none">
-      {petals.map((p, i) => (
-        <motion.ellipse
-          key={i}
-          rx="3.5"
-          ry="2.2"
-          fill="#F9C2D5"
-          initial={{ x: p.x, y: y0, opacity: 0, rotate: 0 }}
-          animate={{ x: [p.x, p.x + p.drift, p.x - p.drift / 2], y: [y0, (y0 + 236) / 2, 236], opacity: [0, 1, 0], rotate: [0, 120, 240] }}
-          transition={{ duration: 5, repeat: Infinity, delay: p.delay, ease: 'linear', repeatDelay: 1.5 }}
-        />
-      ))}
+      {petals.map((p, i) => {
+        const motionProps = {
+          fill: colors[i % colors.length],
+          initial: { x: p.x, y: y0, opacity: 0, rotate: 0 },
+          animate: { x: [p.x, p.x + p.drift, p.x - p.drift / 2], y: [y0, (y0 + 236) / 2, 236], opacity: [0, 1, 0], rotate: [0, 120, 240] },
+          transition: { duration: leaf ? 6 : 5, repeat: Infinity, delay: p.delay, ease: 'linear' as const, repeatDelay: 1.5 },
+        };
+        return leaf
+          ? <motion.path key={i} d={MAPLE_LEAF} {...motionProps} />
+          : <motion.ellipse key={i} rx="3.5" ry="2.2" {...motionProps} />;
+      })}
     </g>
   );
 }

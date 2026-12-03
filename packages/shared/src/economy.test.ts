@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyState, earningWindowHours, incomeBetween, incomePerHourNow, seedPrice } from './economy';
+import { dailyState, earningWindowHours, incomeBetween, incomeMultiplier, incomePerHourNow, premiumSeedPrice, seedPrice } from './economy';
 import { questsFor } from './quests';
 import type { TreeRecord } from './tree';
 
@@ -32,6 +32,21 @@ describe('economy', () => {
     expect(incomeBetween(tree(3), at(0), at(10))).toBe(10);
     expect(incomeBetween(tree(14), at(0), at(10))).toBe(30); // стадия 4 → 3/ч
     expect(incomeBetween(tree(22), at(0), at(10))).toBe(50); // стадия 6 → 5/ч
+  });
+});
+
+describe('premium species', () => {
+  it('earn more: rate × species multiplier, regular ones and unknown species ×1', () => {
+    expect([incomeMultiplier('oak'), incomeMultiplier('maple'), incomeMultiplier('wisteria'), incomeMultiplier('moon')]).toEqual([1, 2, 2, 3]);
+    expect(incomeMultiplier(undefined)).toBe(1);
+    expect(incomeMultiplier('baobab')).toBe(1);
+    const moon = { ...tree(30), species: 'moon' }; // последняя стадия: 6/ч × 3
+    expect(incomePerHourNow(moon, at(1))).toBe(18);
+    expect(incomeBetween(moon, at(0), at(10))).toBe(180);
+    expect(incomePerHourNow(moon, at(49))).toBe(0); // хочет пить — не приносит, как и обычные
+  });
+  it('cost gems, not coins', () => {
+    expect([premiumSeedPrice('maple'), premiumSeedPrice('wisteria'), premiumSeedPrice('moon')]).toEqual([30, 50, 90]);
   });
 });
 
