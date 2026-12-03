@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light dark;
+  --bg: var(--tg-theme-bg-color, #f4f9f1);
+  --text: var(--tg-theme-text-color, #1b1b1b);
+  --hint: var(--tg-theme-hint-color, #888);
+  --btn: var(--tg-theme-button-color, #2e7d32);
+  --btn-text: var(--tg-theme-button-text-color, #fff);
+  --card: var(--tg-theme-secondary-bg-color, #e8f0e4);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+.screen { min-height: 100vh; display: flex; flex-direction: column; gap: 16px; padding: 16px; max-width: 480px; margin: 0 auto; }
+.center { align-items: center; justify-content: center; text-align: center; color: var(--hint); }
+.header { display: flex; justify-content: space-between; align-items: center; }
+.header h1 { margin: 0; font-size: 22px; }
+.streak { background: var(--card); padding: 6px 12px; border-radius: 999px; font-weight: 600; }
+.tree { width: 100%; max-height: 50vh; }
+.progress { text-align: center; color: var(--hint); font-size: 14px; }
+.health-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+.health-track { height: 12px; background: var(--card); border-radius: 6px; overflow: hidden; }
+.health-fill { height: 100%; background: #42a5f5; transition: width .5s; }
+.health-fill.low { background: #ef6c00; }
+.water-btn { margin-top: auto; padding: 16px; border: 0; border-radius: 12px; font-size: 17px; font-weight: 600; background: var(--btn); color: var(--btn-text); }
+.water-btn:disabled { opacity: .6; }
