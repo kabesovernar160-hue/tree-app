@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  telegramId BigInt   @unique
+  firstName  String?
+  createdAt  DateTime @default(now())
+  tree       Tree?
+}
+
+model Tree {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  growthPoints   Int       @default(0)
+  lastWateredAt  DateTime?
+  streak         Int       @default(0)
+  lastStreakDate String?
+  lastReminderAt DateTime?
+  createdAt      DateTime  @default(now())
+}
