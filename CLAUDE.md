@@ -6,7 +6,7 @@
 ## Стек
 - Монорепо на npm workspaces, TypeScript везде (strict).
 - `packages/shared` — общие типы API, конфиг игры, чистая логика дерева (`computeTreeState`, `applyWatering`). Тесты: Vitest.
-- `apps/server` — Fastify + Prisma + SQLite. Проверка Telegram initData, API дерева.
+- `apps/server` — Fastify + Prisma + Postgres (Neon в проде). Проверка Telegram initData, API дерева.
 - `apps/bot` — grammY: /start с кнопкой web_app, напоминания (интервальный цикл). Пишет в ту же БД через Prisma-клиент сервера.
 - `apps/web` — React + Vite, `@twa-dev/sdk`, Framer Motion, шрифт Nunito (`@fontsource`). Вся графика — SVG-код, без картинок.
   - `src/api/` — клиент API + мок; `src/art/` — рисунки деревьев (`TreeArt`), галерея `src/art/gallery.html`.
@@ -17,11 +17,13 @@
 ```bash
 npm install
 cp .env.example .env          # заполнить BOT_TOKEN, WEBAPP_URL
+docker compose up -d db       # локальный Postgres (нужен и для тестов)
 npm run db:migrate            # prisma migrate dev
 npm run dev:server            # API :3000
 npm run dev:web               # Vite :5173 (проксирует /api на :3000)
 npm run dev:bot               # бот (long polling) + напоминания
-npm test                      # vitest (юнит + интеграционные тесты API на временной SQLite)
+npm test                      # vitest (юнит + интеграционные тесты API; каждый файл — своя схема Postgres)
+npm run build:vercel          # сборка под Vercel → .vercel/output
 npm run typecheck
 VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке (apps/web/src/api/mock.ts)
 ```
@@ -42,9 +44,12 @@ VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке 
 - Работают два человека — не переписывайте чужую историю (без force-push в общие ветки).
 
 ## Продакшен
-- Точка входа: `apps/bot/src/prod.ts`. Один процесс: Fastify (API + статика `apps/web/dist`) и бот через webhook `/telegram/<secret>`.
+- **Vercel + Neon Postgres**, подробности и команды — DEPLOY.md.
+- Серверная часть — одна функция `apps/bot/src/vercel.ts` (API + webhook бота + крон напоминаний), сборка `scripts/build-vercel.mjs` (Build Output API, esbuild-бандл + Prisma engine `rhel-openssl-3.0.x`).
+- Функции живут недолго: никаких setInterval/фоновых задач в коде, который работает на Vercel. Периодика — только через крон в `build-vercel.mjs` (Hobby: раз в сутки).
+- Prisma-клиент один на инстанс (`globalThis`), через пулер Neon — `pgbouncer=true`, `connection_limit=1` (см. `apps/server/src/db.ts`).
 - Локально бот работает на polling (`apps/bot/src/index.ts`) и при старте снимает webhook. Не запускайте локальный бот с прод-токеном, иначе прод перестанет получать апдейты.
-- Деплой: `Dockerfile` + `render.yaml`, подробности в DEPLOY.md. БД — SQLite в `/app/data`.
+- `apps/bot/src/prod.ts` — вариант для своего сервера (долгоживущий процесс).
 
 ## Этап 2: разделение работы
 План: `docs/STAGE2_PLAN.md`. Интеграционная ветка: `stage-2`, фичи — `feat/s2-*` → PR в `stage-2`.
