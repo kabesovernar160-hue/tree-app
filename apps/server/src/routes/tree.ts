@@ -21,6 +21,7 @@ function authenticate(req: FastifyRequest): TelegramUser | null {
 export async function treeRoutes(app: FastifyInstance) {
   app.decorateRequest('tgUser', null as unknown as TelegramUser);
   app.addHook('preHandler', async (req, reply) => {
+    if (!req.url.startsWith('/api/')) return;
     const user = authenticate(req);
     if (!user) return reply.code(401).send({ error: 'unauthorized' } satisfies ApiError);
     req.tgUser = user;
