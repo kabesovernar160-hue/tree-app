@@ -20,6 +20,7 @@ npm run dev:web               # Vite :5173 (проксирует /api на :3000
 npm run dev:bot               # бот (long polling) + напоминания
 npm test                      # vitest
 npm run typecheck
+VITE_MOCK=1 npm run dev:web   # фронт без бэкенда, на моке (apps/web/src/api/mock.ts)
 ```
 
 ## Правила кода
@@ -40,3 +41,10 @@ npm run typecheck
 - Точка входа: `apps/bot/src/prod.ts`. Один процесс: Fastify (API + статика `apps/web/dist`) и бот через webhook `/telegram/<secret>`.
 - Локально бот работает на polling (`apps/bot/src/index.ts`) и при старте снимает webhook. Не запускайте локальный бот с прод-токеном, иначе прод перестанет получать апдейты.
 - Деплой: `Dockerfile` + `render.yaml`, подробности в DEPLOY.md. БД — SQLite в `/app/data`.
+
+## Этап 2: разделение работы
+План: `docs/STAGE2_PLAN.md`. Интеграционная ветка: `stage-2`, фичи — `feat/s2-*` → PR в `stage-2`.
+- **Часть A** (бэкенд/бот/монеты/рисунки): `packages/shared`, `apps/server`, `apps/bot`, `apps/web/src/art/`, `apps/web/src/api/`.
+- **Часть B** (оболочка/экраны/дизайн): остальное в `apps/web/` — см. `HANDOFF-2.md`.
+- Контракт: `packages/shared/src/api.ts` (DTO), `species.ts`, props `TreeArt`. Меняется только по договорённости обеих сторон.
+- Мок (`apps/web/src/api/mock.ts`) обязан вести себя как сервер: при изменении API обновлять оба.

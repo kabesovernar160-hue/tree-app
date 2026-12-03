@@ -1,5 +1,11 @@
 import type { Tree } from '@prisma/client';
-import { applyWatering, computeTreeState, STAGE_NAMES, type TreeDto, type TreeRecord } from '@tree/shared';
+import { applyWatering, computeTreeState, STAGE_NAMES, type TreeRecord } from '@tree/shared';
+
+/** Временный тип этапа 1 — удаляется в feat/s2-backend */
+interface TreeDto {
+  stage: number; stageName: string; growthPoints: number; nextStageAt: number | null; health: number;
+  wilting: boolean; streak: number; canWater: boolean; nextWaterAt: string | null; serverTime: string; cooldownHours: number;
+}
 import { gameConfig } from '../config';
 import { prisma } from '../db';
 import type { TelegramUser } from '../auth/initData';
@@ -15,7 +21,7 @@ export async function getOrCreateTree(tgUser: TelegramUser): Promise<Tree> {
 }
 
 export async function waterTree(tree: Tree, now: Date): Promise<Tree> {
-  const next = applyWatering(tree, now, gameConfig); // бросает CooldownError
+  const next = applyWatering({ ...tree, bestStreak: 0 }, now, gameConfig); // бросает CooldownError
   // Оптимистичная блокировка: обновляем, только если lastWateredAt не изменился (защита от двойного клика)
   const res = await prisma.tree.updateMany({
     where: { id: tree.id, lastWateredAt: tree.lastWateredAt },
@@ -28,7 +34,7 @@ export async function waterTree(tree: Tree, now: Date): Promise<Tree> {
     },
   });
   const fresh = await prisma.tree.findUniqueOrThrow({ where: { id: tree.id } });
-  if (res.count === 0) applyWatering(fresh, now, gameConfig); // параллельный запрос уже полил → CooldownError
+  if (res.count === 0) applyWatering({ ...fresh, bestStreak: 0 }, now, gameConfig); // параллельный запрос уже полил → CooldownError
   return fresh;
 }
 

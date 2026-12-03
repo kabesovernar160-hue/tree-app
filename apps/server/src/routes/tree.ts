@@ -29,14 +29,14 @@ export async function treeRoutes(app: FastifyInstance) {
 
   app.get('/api/tree', async (req) => {
     const tree = await getOrCreateTree(req.tgUser);
-    return toDto(tree, new Date());
+    return toDto({ ...tree, bestStreak: 0 }, new Date());
   });
 
   app.post('/api/tree/water', async (req, reply) => {
     const now = new Date();
     const tree = await getOrCreateTree(req.tgUser);
     try {
-      return toDto(await waterTree(tree, now), now);
+      return toDto({ ...(await waterTree(tree, now)), bestStreak: 0 }, now);
     } catch (e) {
       if (e instanceof CooldownError) {
         return reply.code(429).send({ error: 'cooldown', nextWaterAt: e.nextWaterAt.toISOString() } satisfies ApiError);

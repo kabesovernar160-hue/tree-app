@@ -3,7 +3,7 @@ import { applyWatering, computeTreeState, CooldownError, stageFor, type TreeReco
 
 const H = 3_600_000;
 const t0 = new Date('2026-01-10T12:00:00Z');
-const fresh = (): TreeRecord => ({ growthPoints: 0, lastWateredAt: null, streak: 0, lastStreakDate: null, createdAt: t0 });
+const fresh = (): TreeRecord => ({ growthPoints: 0, lastWateredAt: null, streak: 0, bestStreak: 0, lastStreakDate: null, createdAt: t0 });
 
 describe('stageFor', () => {
   it('maps points to 5 stages', () => {
@@ -43,5 +43,6 @@ describe('watering', () => {
     expect(computeTreeState(tree, new Date(t0.getTime() + 72 * H)).streak).toBe(0);
     tree = applyWatering(tree, new Date(t0.getTime() + 72 * H));
     expect(tree.streak).toBe(1);
+    expect(tree.bestStreak).toBe(2);
   });
 });
