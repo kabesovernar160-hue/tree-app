@@ -87,3 +87,16 @@ describe('dev panel', () => {
     expect(await me()).toMatchObject({ coins: 0, treesPlanted: 0 });
   });
 });
+
+describe('concurrency (SQLite)', () => {
+  it('handles many parallel park/me/water requests without lock timeouts', async () => {
+    await dev({ action: 'coins', amount: 1000 });
+    const tree = (await call('POST', '/api/trees', { species: 'oak', name: 'Параллель', slotIndex: 5 })).json<TreeDto>();
+    await call('POST', `/api/trees/${tree.id}/water`);
+    const reqs = Array.from({ length: 20 }, () => [
+      call('GET', '/api/park'), call('GET', '/api/me'), call('POST', `/api/trees/${tree.id}/water`),
+    ]).flat();
+    const codes = (await Promise.all(reqs)).map((r) => r.statusCode);
+    expect(codes.filter((c) => c >= 500)).toEqual([]);
+  });
+});
