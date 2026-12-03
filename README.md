@@ -1,7 +1,7 @@
 # 🌳 Tree App — Telegram Mini App
 
 Парк-тамагочи в Telegram: сажай деревья (дуб, сакура, ель, яблоня) на участки, давай им имена и поливай. Каждое растёт через 8 стадий, и двух одинаковых деревьев не бывает; если забросить — вянет, и бот напомнит.
-Стек: grammY · Fastify · Prisma + SQLite · React + Vite · TypeScript. Подробности для разработчиков в [CLAUDE.md](CLAUDE.md), планы в [ROADMAP.md](ROADMAP.md).
+Стек: grammY · Fastify · Prisma + Postgres · React + Vite · TypeScript. Прод — Vercel + Neon. Подробности для разработчиков в [CLAUDE.md](CLAUDE.md), планы в [ROADMAP.md](ROADMAP.md).
 
 ## Структура
 ```
@@ -23,7 +23,8 @@ packages/shared — общие типы, конфиг игры, логика р�
 |---|---|
 | `BOT_TOKEN` | Токен от BotFather. Нужен боту и серверу для проверки initData |
 | `WEBAPP_URL` | Публичный https-URL Mini App (адрес туннеля) |
-| `DATABASE_URL` | SQLite, по умолчанию `file:./dev.db` (файл в `apps/server/prisma/`) |
+| `DATABASE_URL` | Postgres. Локально `docker compose up -d db` → `postgresql://postgres:postgres@localhost:5432/tree` |
+| `CRON_SECRET` | Только для Vercel: секрет крона напоминаний |
 | `PORT` | Порт API, по умолчанию 3000 |
 | `WATER_COOLDOWN_HOURS` | Как часто можно поливать, по умолчанию 8 |
 | `REMINDER_AFTER_HOURS` | Через сколько часов без полива бот напоминает, по умолчанию 24 |
@@ -34,7 +35,8 @@ packages/shared — общие типы, конфиг игры, логика р�
 ```bash
 npm install
 cp .env.example .env        # впишите BOT_TOKEN
-npm run db:migrate          # создаёт SQLite и применяет миграции
+docker compose up -d db     # локальный Postgres
+npm run db:migrate          # применяет миграции
 npm run dev:server          # API на :3000
 npm run dev:web             # Mini App на :5173 (/api проксируется на :3000)
 npm run dev:bot             # бот (long polling) + напоминания
@@ -44,7 +46,7 @@ npm run dev:bot             # бот (long polling) + напоминания
 Галерея рисунков деревьев: http://localhost:5173/src/art/gallery.html
 Каждый процесс запускается в отдельном терминале.
 
-Проверки: `npm test` (Vitest) и `npm run typecheck`.
+Проверки: `npm test` (Vitest, нужен запущенный Postgres, каждый тестовый файл получает свою схему) и `npm run typecheck`.
 
 ### Без Telegram
 Поставьте `DEV_AUTH_BYPASS=true` и откройте http://localhost:5173: API примет запросы от тестового пользователя.
@@ -68,7 +70,7 @@ Vite проксирует `/api` на бэкенд, поэтому достат�
 Чтобы проверить напоминание быстро, поставьте `REMINDER_AFTER_HOURS=0.01` и перезапустите бота. Проверка идёт раз в 15 минут и один раз сразу при старте.
 
 ## Деплой
-См. [DEPLOY.md](DEPLOY.md): Render, один Docker-сервис, бот через webhook.
+См. [DEPLOY.md](DEPLOY.md): Vercel + Neon Postgres, бот через webhook, напоминания через Vercel Cron.
 
 ## Как устроена игра
 - В парке `maxSlots` участков (по умолчанию 6, `packages/shared/src/config.ts`). На каждый можно посадить дерево одного из 4 видов.

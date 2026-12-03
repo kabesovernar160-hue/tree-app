@@ -10,7 +10,7 @@ const afterHours = Number(process.env.REMINDER_AFTER_HOURS) || 24;
  * Раз в 15 минут ищем деревья без полива дольше REMINDER_AFTER_HOURS, которым ещё не напоминали
  * (lastReminderAt сбрасывается при поливе). Одному пользователю — одно сообщение со всеми такими деревьями.
  */
-export async function sendReminders(bot: Bot, keyboard: () => InlineKeyboard) {
+export async function sendReminders(bot: Bot, keyboard: () => InlineKeyboard): Promise<number> {
   const threshold = new Date(Date.now() - afterHours * HOUR);
   const trees = await prisma.tree.findMany({
     where: {
@@ -35,6 +35,7 @@ export async function sendReminders(bot: Bot, keyboard: () => InlineKeyboard) {
     await prisma.tree.updateMany({ where: { id: { in: userTrees.map((t) => t.id) } }, data: { lastReminderAt: new Date() } });
   }
   if (byUser.size) console.log(`Sent reminders to ${byUser.size} users`);
+  return byUser.size;
 }
 
 export function startReminders(bot: Bot, keyboard: () => InlineKeyboard) {

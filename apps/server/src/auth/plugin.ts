@@ -20,7 +20,7 @@ function authenticate(req: FastifyRequest): TelegramUser | null {
 export function registerAuth(app: FastifyInstance) {
   app.decorateRequest('tgUser', null as unknown as TelegramUser);
   app.addHook('preHandler', async (req, reply) => {
-    if (!req.url.startsWith('/api/')) return;
+    if (!req.url.startsWith('/api/') || req.url.startsWith('/api/cron/')) return;
     const user = authenticate(req);
     if (!user) return reply.code(401).send({ error: 'unauthorized' } satisfies ApiError);
     req.tgUser = user;
