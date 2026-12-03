@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useState } from 'react';
+import { ParkScreen } from './screens/park/ParkScreen';
 import { Header } from './shell/Header';
 import { TAB_TITLES, type NavState, type Tab } from './shell/nav';
 import css from './shell/Shell.module.css';
@@ -47,7 +48,7 @@ export function App() {
           exit={{ opacity: 0, x: dir * -40 }}
           transition={{ duration: 0.28, ease: [0.3, 0.7, 0.3, 1] }}
         >
-          {nav.tab === 'park' && <Soon title="Парк" />}
+          {nav.tab === 'park' && <ParkScreen onOpenTree={openTree} />}
           {nav.tab === 'shop' && <Soon title="Магазин" />}
           {nav.tab === 'profile' && <Soon title="Профиль" />}
         </motion.div>
