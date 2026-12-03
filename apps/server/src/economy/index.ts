@@ -7,7 +7,7 @@
 import type { Prisma } from '@prisma/client';
 import { incomeBetween } from '@tree/shared';
 import { gameConfig } from '../config';
-import { prisma } from '../db';
+import { prisma, TX_OPTIONS } from '../db';
 
 export type CoinReason = 'tree_income' | 'seed_purchase' | 'dev_grant';
 
@@ -41,5 +41,5 @@ export async function settleIncome(userId: number, now: Date = new Date()): Prom
       }
     }
     return total;
-  });
+  }, TX_OPTIONS);
 }
