@@ -14,7 +14,7 @@ export async function sendReminders(bot: Bot, keyboard: () => InlineKeyboard) {
   const threshold = new Date(Date.now() - afterHours * HOUR);
   const trees = await prisma.tree.findMany({
     where: {
-      OR: [{ lastWateredAt: { lt: threshold } }, { lastWateredAt: null, createdAt: { lt: threshold } }],
+      OR: [{ lastWateredAt: { lt: threshold } }, { lastWateredAt: null, plantedAt: { lt: threshold } }],
       AND: [{ OR: [{ lastReminderAt: null }, { lastReminderAt: { lt: threshold } }] }],
     },
     include: { user: true },
