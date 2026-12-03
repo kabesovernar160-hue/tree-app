@@ -58,3 +58,25 @@ export function parkLayout(width: number, height: number, top: number, bottom: n
     }),
   };
 }
+
+// ---------- Глубина сцены ----------
+
+/**
+ * z-index деревьев по рядам (0 — передний). Между значениями оставлены «щели»: туда встают
+ * прохожие, которые находятся между рядами (см. groundZ). Задний декор — 4, средний — 6.
+ */
+export const ROW_Z = [9, 7, 5] as const;
+
+/** z-index того, кто стоит на земле на высоте y: перед деревьями ближнего к нему ряда и за дальними */
+export function groundZ(l: ParkLayout, y: number): number {
+  if (y >= l.rowsY[0]) return ROW_Z[0]; // как передние деревья, но слой жизни рисуется позже — значит впереди
+  if (y >= l.rowsY[1]) return ROW_Z[1] + 1;
+  if (y >= l.rowsY[2]) return ROW_Z[2] + 1;
+  return 4; // за задним рядом, вровень с задним декором (рисуется позже — впереди него)
+}
+
+/** Масштаб перспективы на высоте y: у горизонта ~0.42, у переднего ряда 1 */
+export function depthScale(l: ParkLayout, y: number): number {
+  const t = (y - l.horizonY) / (l.rowsY[0] - l.horizonY);
+  return 0.42 + 0.58 * Math.max(0, Math.min(1.15, t));
+}
