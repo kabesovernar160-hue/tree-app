@@ -10,7 +10,7 @@ export interface TreeDto {
   species: SpeciesId;
   name: string;
   slotIndex: number;
-  /** 0..4: семечко, росток, саженец, молодое дерево, большое дерево */
+  /** 0..MAX_STAGE (7), названия — STAGE_NAMES в config.ts */
   stage: number;
   stageName: string;
   growthPoints: number;

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { MeDto, ParkDto, TreeDto } from '@tree/shared';
+import { MAX_STAGE, type MeDto, type ParkDto, type TreeDto } from '@tree/shared';
 import { initDataFor, setupTestEnv } from '../test/helpers';
 
 let app: FastifyInstance;
@@ -43,8 +43,8 @@ describe('trees earn coins by themselves', () => {
   it('accrues income while watered, nothing while thirsty', async () => {
     const park = (await call('GET', '/api/park')).json<ParkDto>();
     const sakura = park.trees.find((t) => t.slotIndex === 0)!;
-    // до большого дерева (стадия 4 → 6 монет/ч)
-    for (let i = 0; i < 4; i++) await dev({ action: 'grow', treeId: sakura.id });
+    // до векового дерева (последняя стадия → 6 монет/ч)
+    for (let i = 0; i < MAX_STAGE; i++) await dev({ action: 'grow', treeId: sakura.id });
     const watered = (await call('POST', `/api/trees/${sakura.id}/water`)).json<TreeDto>();
     expect(watered.incomePerHour).toBe(6);
 

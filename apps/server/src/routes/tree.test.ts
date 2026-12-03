@@ -64,15 +64,15 @@ describe('park', () => {
     expect(again.statusCode).toBe(429);
     expect(again.json()).toMatchObject({ error: 'cooldown', nextWaterAt: first.nextWaterAt });
 
-    // перематываем время: ещё 2 полива → стадия 1 (порог 3)
+    // перематываем время: второй полив → стадия 1 (порог 2)
     vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
     let last: WaterResultDto = first;
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       vi.setSystemTime(Date.now() + 9 * 3_600_000);
       last = (await call(alice, 'POST', `/api/trees/${oakId}/water`)).json<WaterResultDto>();
     }
     vi.useRealTimers();
-    expect(last).toMatchObject({ growthPoints: 3, stage: 1, stageUp: true, stageStartAt: 3, nextStageAt: 7 });
+    expect(last).toMatchObject({ growthPoints: 2, stage: 1, stageName: 'Проросток', stageUp: true, stageStartAt: 2, nextStageAt: 4 });
   });
 
   it('isolates users from each other', async () => {
