@@ -2,7 +2,7 @@
  * Панель разработчика (бета-тест). Открывается: Профиль → Настройки → Панель разработчика.
  * Видна, только если сервер включил DEV_TOOLS (MeDto.devTools).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
 import { SPECIES, type DevAction } from '@tree/shared';
 import { TreeArt } from '../../art/TreeArt';
@@ -31,10 +31,18 @@ export function DevPanel({ open, onClose }: { open: boolean; onClose: () => void
     }
   };
 
+  // вне Telegram — подтверждение вторым нажатием: window.confirm в песочницах (превью, iframe) запрещён
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
   const confirmReset = () => {
     const go = () => run('reset', { action: 'reset' }, 'Парк и монеты сброшены');
     if (inTelegram) WebApp.showConfirm('Удалить все деревья и обнулить монеты?', (ok) => ok && go());
-    else if (confirm('Удалить все деревья и обнулить монеты?')) go();
+    else if (armed) { setArmed(false); go(); }
+    else { haptic.medium(); setArmed(true); }
   };
 
   const Btn = ({ k, action, label, children, tone }: { k: string; action: DevAction; label: string; children: React.ReactNode; tone?: 'danger' | 'coin' | 'water' }) => (
@@ -88,7 +96,7 @@ export function DevPanel({ open, onClose }: { open: boolean; onClose: () => void
 
       <h3 className={css.h}>Опасная зона</h3>
       <button className={css.btn} data-tone="danger" data-wide disabled={busy !== null} onClick={confirmReset}>
-        Сбросить всё (как новый игрок)
+        {armed ? 'Точно? Нажми ещё раз — всё удалится' : 'Сбросить всё (как новый игрок)'}
       </button>
 
       {log && <div className={css.log}>{log}</div>}
