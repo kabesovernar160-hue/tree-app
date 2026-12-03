@@ -1,40 +1,40 @@
 import { GrammyError, type Bot, type InlineKeyboard } from 'grammy';
 import { prisma } from '@tree/server';
+import { reminderText } from './reminderText';
 
 const HOUR = 3_600_000;
 const CHECK_INTERVAL_MS = 15 * 60_000;
 const afterHours = Number(process.env.REMINDER_AFTER_HOURS) || 24;
 
 /**
- * Раз в 15 минут ищем деревья, которые не поливали > REMINDER_AFTER_HOURS,
- * и шлём напоминание не чаще раза в REMINDER_AFTER_HOURS.
- * lastReminderAt сбрасывается при поливе (treeService.waterTree).
+ * Раз в 15 минут ищем деревья без полива дольше REMINDER_AFTER_HOURS, которым ещё не напоминали
+ * (lastReminderAt сбрасывается при поливе). Одному пользователю — одно сообщение со всеми такими деревьями.
  */
 export async function sendReminders(bot: Bot, keyboard: () => InlineKeyboard) {
   const threshold = new Date(Date.now() - afterHours * HOUR);
   const trees = await prisma.tree.findMany({
     where: {
-      OR: [{ lastWateredAt: { lt: threshold } }, { lastWateredAt: null, createdAt: { lt: threshold } }],
+      OR: [{ lastWateredAt: { lt: threshold } }, { lastWateredAt: null, plantedAt: { lt: threshold } }],
       AND: [{ OR: [{ lastReminderAt: null }, { lastReminderAt: { lt: threshold } }] }],
     },
-    include: { user: true },
-    take: 500,
+    include: { user: { select: { telegramId: true } } },
+    orderBy: [{ userId: 'asc' }, { slotIndex: 'asc' }],
+    take: 1000,
   });
 
-  for (const tree of trees) {
+  const byUser = new Map<bigint, typeof trees>();
+  for (const t of trees) byUser.set(t.user.telegramId, [...(byUser.get(t.user.telegramId) ?? []), t]);
+
+  for (const [telegramId, userTrees] of byUser) {
     try {
-      await bot.api.sendMessage(
-        tree.user.telegramId.toString(),
-        '🥀 Твоё дерево давно не поливали, оно начинает вянуть. Загляни и полей его!',
-        { reply_markup: keyboard() },
-      );
+      await bot.api.sendMessage(telegramId.toString(), reminderText(userTrees), { reply_markup: keyboard() });
     } catch (e) {
-      // 403 — пользователь заблокировал бота; помечаем, чтобы не долбить каждые 15 минут
+      // 403 — пользователь заблокировал бота: всё равно помечаем, чтобы не повторять каждые 15 минут
       if (!(e instanceof GrammyError && e.error_code === 403)) console.error('Reminder failed', e);
     }
-    await prisma.tree.update({ where: { id: tree.id }, data: { lastReminderAt: new Date() } });
+    await prisma.tree.updateMany({ where: { id: { in: userTrees.map((t) => t.id) } }, data: { lastReminderAt: new Date() } });
   }
-  if (trees.length) console.log(`Sent ${trees.length} reminders`);
+  if (byUser.size) console.log(`Sent reminders to ${byUser.size} users`);
 }
 
 export function startReminders(bot: Bot, keyboard: () => InlineKeyboard) {
