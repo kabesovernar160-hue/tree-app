@@ -117,4 +117,8 @@ export type DevAction =
   | { action: 'ready'; treeId: number }
   | { action: 'grow'; treeId: number }
   | { action: 'thirsty'; treeId: number }
-  | { action: 'reset' };
+  | { action: 'reset' }
+  /** +5 удобрений, +2 щита */
+  | { action: 'items' }
+  /** «Новый день»: подарок и задания доступны снова, удобрять можно */
+  | { action: 'newday' };

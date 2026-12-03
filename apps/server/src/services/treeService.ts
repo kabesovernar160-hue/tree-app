@@ -1,8 +1,12 @@
 import { Prisma, type Tree } from '@prisma/client';
 import {
+  applyFertilizer,
   applyWatering,
+  brokenStreak,
   computeTreeState,
   CooldownError,
+  fertilizeAvailableAt,
+  FertilizeCooldownError,
   incomePerHourNow,
   isSpeciesId,
   seedPrice,
@@ -17,12 +21,14 @@ import { gameConfig } from '../config';
 import { prisma, TX_OPTIONS } from '../db';
 import { creditCoins, settleIncome } from '../economy';
 import { HttpError } from '../errors';
+import { bumpQuest, returnItem, takeItem } from './playerService';
 
 /** Prisma Tree → TreeRecord для чистой логики */
 const record = (t: Tree) => ({ ...t, createdAt: t.plantedAt });
 
 export function toDto(t: Tree, now: Date): TreeDto {
   const s = computeTreeState(record(t), now, gameConfig);
+  const fertilizeAt = fertilizeAvailableAt(record(t), now, gameConfig);
   return {
     id: t.id,
     species: isSpeciesId(t.species) ? t.species : 'oak',
@@ -41,6 +47,9 @@ export function toDto(t: Tree, now: Date): TreeDto {
     nextWaterAt: s.nextWaterAt?.toISOString() ?? null,
     plantedAt: t.plantedAt.toISOString(),
     incomePerHour: incomePerHourNow(record(t), now, gameConfig),
+    canFertilize: fertilizeAt === null,
+    nextFertilizeAt: fertilizeAt?.toISOString() ?? null,
+    brokenStreak: brokenStreak(record(t), now),
     serverTime: now.toISOString(),
   };
 }
@@ -116,6 +125,9 @@ export async function waterTree(userId: number, id: number, now: Date): Promise<
     }
     throw e;
   }
+  // Серия сгорела, а щит есть — тратим его и продолжаем серию
+  const shieldUsed = brokenStreak(record(tree), now) > 0 && (await takeItem(userId, 'shield'));
+  if (shieldUsed) next = applyWatering(record(tree), now, gameConfig, { shield: true });
   const after = computeTreeState(next, now, gameConfig);
   // Оптимистичная блокировка: если параллельный запрос уже полил — count = 0
   const res = await prisma.tree.updateMany({
@@ -133,8 +145,39 @@ export async function waterTree(userId: number, id: number, now: Date): Promise<
   });
   const fresh = await prisma.tree.findUniqueOrThrow({ where: { id: tree.id } });
   if (res.count === 0) {
+    if (shieldUsed) await returnItem(userId, 'shield');
     const s = computeTreeState(record(fresh), now, gameConfig);
     throw new HttpError(429, 'cooldown', undefined, { nextWaterAt: s.nextWaterAt?.toISOString() });
   }
-  return { ...toDto(fresh, now), stageUp: after.stage > before };
+  await bumpQuest(userId, 'questWater', now);
+  return { ...toDto(fresh, now), stageUp: after.stage > before, shieldUsed };
+}
+
+export async function fertilizeTree(userId: number, id: number, now: Date): Promise<WaterResultDto> {
+  // Стадия (а значит доход) сейчас изменится — сначала начисляем доход по старой ставке
+  await settleIncome(userId, now);
+  const tree = await getTree(userId, id);
+  const before = computeTreeState(record(tree), now, gameConfig).stage;
+  let next;
+  try {
+    next = applyFertilizer(record(tree), now, gameConfig);
+  } catch (e) {
+    if (e instanceof FertilizeCooldownError) {
+      throw new HttpError(429, 'cooldown', 'Это дерево уже удобряли сегодня', { nextAt: e.nextAt.toISOString() });
+    }
+    throw e;
+  }
+  if (!(await takeItem(userId, 'fertilizer'))) throw new HttpError(400, 'no_item', 'Нет удобрения — купите в магазине');
+  const stage = computeTreeState(next, now, gameConfig).stage;
+  const res = await prisma.tree.updateMany({
+    where: { id: tree.id, lastFertilizedAt: tree.lastFertilizedAt },
+    data: { growthPoints: next.growthPoints, lastFertilizedAt: now, stage },
+  });
+  if (res.count === 0) {
+    await returnItem(userId, 'fertilizer');
+    throw new HttpError(429, 'cooldown', 'Это дерево уже удобряли сегодня');
+  }
+  await bumpQuest(userId, 'questFertilize', now);
+  const fresh = await prisma.tree.findUniqueOrThrow({ where: { id: tree.id } });
+  return { ...toDto(fresh, now), stageUp: stage > before, shieldUsed: false };
 }

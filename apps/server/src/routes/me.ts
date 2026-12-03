@@ -1,22 +1,30 @@
 import type { FastifyInstance } from 'fastify';
-import type { MeDto } from '@tree/shared';
-import { env } from '../config';
-import { prisma } from '../db';
-import { settleIncome } from '../economy';
+import type { MeDto, RewardResultDto } from '@tree/shared';
+import { buildMe, buy, claimDaily, claimQuest, validateBuy } from '../services/playerService';
 import { upsertUser } from '../services/userService';
 
 export async function meRoutes(app: FastifyInstance) {
   app.get('/api/me', async (req): Promise<MeDto> => {
-    let user = await upsertUser(req.tgUser);
-    if (await settleIncome(user.id)) user = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    const agg = await prisma.tree.aggregate({ where: { userId: user.id }, _count: true, _max: { bestStreak: true } });
-    return {
-      firstName: user.firstName ?? 'Садовник',
-      photoUrl: user.photoUrl,
-      coins: user.coins,
-      treesPlanted: agg._count,
-      bestStreak: agg._max.bestStreak ?? 0,
-      devTools: env.devTools,
-    };
+    const user = await upsertUser(req.tgUser);
+    return buildMe(user.id);
+  });
+
+  /** Ежедневный подарок */
+  app.post('/api/daily', async (req): Promise<RewardResultDto> => {
+    const user = await upsertUser(req.tgUser);
+    return claimDaily(user.id);
+  });
+
+  /** Покупка в магазине: { item } */
+  app.post('/api/shop/buy', async (req): Promise<RewardResultDto> => {
+    const body = validateBuy(req.body);
+    const user = await upsertUser(req.tgUser);
+    return buy(user.id, body);
+  });
+
+  /** Награда за выполненное задание дня */
+  app.post<{ Params: { id: string } }>('/api/quests/:id/claim', async (req): Promise<RewardResultDto> => {
+    const user = await upsertUser(req.tgUser);
+    return claimQuest(user.id, req.params.id);
   });
 }

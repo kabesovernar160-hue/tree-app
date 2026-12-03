@@ -9,7 +9,7 @@ import { incomeBetween } from '@tree/shared';
 import { gameConfig } from '../config';
 import { prisma, TX_OPTIONS } from '../db';
 
-export type CoinReason = 'tree_income' | 'seed_purchase' | 'dev_grant';
+export type CoinReason = 'tree_income' | 'seed_purchase' | 'shop_purchase' | 'daily_gift' | 'quest_reward' | 'dev_grant';
 
 type Tx = Prisma.TransactionClient;
 

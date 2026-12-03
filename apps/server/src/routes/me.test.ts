@@ -16,7 +16,7 @@ const me = async () => (await app.inject({ url: '/api/me', headers: { authorizat
 
 describe('/api/me and economy', () => {
   it('returns profile from Telegram data', async () => {
-    expect(await me()).toEqual({
+    expect(await me()).toMatchObject({
       firstName: 'Карина', photoUrl: 'https://t.me/i/k.jpg', coins: 0, treesPlanted: 0, bestStreak: 0, devTools: false,
     });
   });

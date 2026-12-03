@@ -22,6 +22,8 @@ function parse(body: unknown): DevAction {
     case 'skip': if (int(b.hours, 1, 24 * 30)) return { action: 'skip', hours: b.hours as number }; break;
     case 'ready': case 'grow': case 'thirsty': if (int(b.treeId, 1, Number.MAX_SAFE_INTEGER)) return { action: b.action, treeId: b.treeId as number }; break;
     case 'reset': return { action: 'reset' };
+    case 'items': return { action: 'items' };
+    case 'newday': return { action: 'newday' };
   }
   throw new HttpError(400, 'invalid', 'Неверное dev-действие');
 }
@@ -84,8 +86,33 @@ export async function devRoutes(app: FastifyInstance) {
         await prisma.$transaction([
           prisma.tree.deleteMany({ where: { userId: user.id } }),
           prisma.coinTransaction.deleteMany({ where: { userId: user.id } }),
-          prisma.user.update({ where: { id: user.id }, data: { coins: 0 } }),
+          prisma.user.update({
+            where: { id: user.id },
+            data: {
+              coins: 0, fertilizer: 0, shield: 0, decor: [], lastDailyDate: null, dailyStreak: 0,
+              questDate: null, questWater: 0, questFertilize: 0, questClaimed: [],
+            },
+          }),
         ]);
+        break;
+      }
+      case 'items': {
+        await prisma.user.update({ where: { id: user.id }, data: { fertilizer: { increment: 5 }, shield: { increment: 2 } } });
+        break;
+      }
+      case 'newday': {
+        // Как будто наступил новый день: подарок снова доступен (серия продолжается), задания обнулены,
+        // удобрять снова можно
+        const yesterday = utcDay(new Date(now.getTime() - 24 * H));
+        const u = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            lastDailyDate: u.lastDailyDate ? yesterday : null,
+            questDate: null, questWater: 0, questFertilize: 0, questClaimed: [],
+          },
+        });
+        await prisma.tree.updateMany({ where: { userId: user.id }, data: { lastFertilizedAt: null } });
         break;
       }
     }
