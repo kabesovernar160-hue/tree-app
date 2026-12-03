@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import type { ApiError } from '@tree/shared';
 import { registerAuth } from './auth/plugin';
 import { HttpError } from './errors';
+import { meRoutes } from './routes/me';
 import { treeRoutes } from './routes/tree';
 
 /** Собирает Fastify-приложение. Если есть собранный фронт (apps/web/dist) — раздаёт его. */
@@ -25,6 +26,7 @@ export async function buildApp({ logger = true }: { logger?: boolean } = {}) {
   app.get('/health', async () => ({ ok: true }));
   registerAuth(app);
   await app.register(treeRoutes);
+  await app.register(meRoutes);
 
   const webDist = resolve(import.meta.dirname, '../../web/dist');
   if (existsSync(webDist)) {
